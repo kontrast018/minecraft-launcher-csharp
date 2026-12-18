@@ -19,6 +19,7 @@ public class ModsView : Panel
 
     public ModsView()
     {
+        DoubleBuffered = true;
         BackColor = Theme.ColBg;
         Font = Theme.FontBody;
 

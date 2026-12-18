@@ -28,7 +28,9 @@ data are stored next to the `.exe`.
   switched in settings and applied after saving.
 - **Holiday themes** based on the PC date: New Year, Valentine's Day, Orthodox
   Easter and Halloween change the palette and add festive artwork while keeping
-  the selected interface. Can be turned off in settings.
+  the selected interface. The New Year theme has animated snow falling behind
+  the interface; the other holidays use festive drawn artwork. Can be turned
+  off in settings.
 
 ## Holiday themes
 
@@ -45,6 +47,9 @@ theme):
 
 Outside these windows the regular dark theme is used. The **Holiday theme based
 on PC date** checkbox in settings turns the automatic holiday styling off or on.
+In the New Year theme, snowflakes of different sizes drift and fall continuously
+in the background behind cards and controls, in both interfaces and on every
+page.
 
 ## Microsoft sign-in
 
@@ -142,5 +147,6 @@ The code builds (`dotnet build -c Release`) with no warnings and runs: all
 pages, both interfaces, builds, searching and installing mods via Modrinth
 together with dependencies, installing Fabric/Forge/NeoForge, adding,
 switching and removing accounts, resizing the window, and all holiday themes
-(date windows, palettes and festive artwork) have been verified. If an
-unhandled error occurs, a `crash.log` is created next to the `.exe`.
+(date windows, palettes, festive artwork and New Year snowfall animation) have
+been verified. If an unhandled error occurs, a `crash.log` is created next to
+the `.exe`.

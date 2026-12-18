@@ -36,6 +36,7 @@ public class MainForm : Form
     readonly bool appliedHolidayEnabled;
     readonly HolidayTheme appliedHoliday;
     readonly System.Windows.Forms.Timer holidayTimer = new() { Interval = 60_000 };
+    Snowfall snowfall;
     public bool RestartRequested { get; private set; }
 
     // ----- страница «Играть» -----
@@ -97,6 +98,7 @@ public class MainForm : Form
         ApplyTexts();
         LayoutSidebar();
         ShowPage(pagePlay);
+        SetupSnowfall();
 
         holidayTimer.Tick += (_, _) => CheckHolidayChange();
         Shown += async (_, _) =>
@@ -122,6 +124,8 @@ public class MainForm : Form
     {
         holidayTimer.Stop();
         holidayTimer.Dispose();
+        snowfall?.Dispose();
+        snowfall = null;
         base.OnFormClosed(e);
     }
 
@@ -166,7 +170,7 @@ public class MainForm : Form
             return;
         }
 
-        sidebar = new Panel
+        sidebar = new BufferedPanel
         {
             Dock = DockStyle.Left,
             Width = 224,
@@ -214,7 +218,7 @@ public class MainForm : Form
             accent, brandTitle, menuLabel, navPlay, navMods, navSettings, openFolderBtn, brandVersion,
         });
         sidebar.Resize += (_, _) => LayoutSidebar();
-        if (Theme.Holiday != HolidayTheme.None)
+        if (HolidayArt.HasStaticArt(Theme.Holiday))
             sidebar.Paint += (_, e) => HolidayArt.PaintSidebar(e.Graphics, SidebarArtArea(), Theme.Holiday);
     }
 
@@ -258,10 +262,27 @@ public class MainForm : Form
         }
     }
 
+    void SetupSnowfall()
+    {
+        if (Theme.Holiday != HolidayTheme.NewYear) return;
+
+        snowfall = new Snowfall(this);
+        snowfall.Attach(sidebar);
+        snowfall.Attach(pagePlay);
+        snowfall.Attach(modsView);
+        snowfall.Attach(settingsView);
+        if (Theme.IsDiscord)
+        {
+            snowfall.Attach(serverRail);
+            snowfall.Attach(topBar);
+            snowfall.Attach(userPanel);
+        }
+    }
+
     void BuildDiscordSidebar()
     {
         // Узкая рейка серверов слева, как в Discord.
-        serverRail = new Panel
+        serverRail = new BufferedPanel
         {
             Dock = DockStyle.Left,
             Width = 84,
@@ -293,7 +314,7 @@ public class MainForm : Form
         serverRail.Controls.AddRange(new Control[] { railLogo, railAdd });
 
         // Панель каналов.
-        sidebar = new Panel
+        sidebar = new BufferedPanel
         {
             Dock = DockStyle.Left,
             Width = 240,
@@ -357,7 +378,7 @@ public class MainForm : Form
         navMods.Click += (_, _) => ShowPage(pageMods);
         navSettings.Click += (_, _) => ShowPage(pageSettings);
 
-        userPanel = new Panel
+        userPanel = new BufferedPanel
         {
             Dock = DockStyle.Bottom,
             Height = 60,
@@ -396,7 +417,7 @@ public class MainForm : Form
             navPlay, navMods, navSettings, openFolderBtn, userPanel,
         });
         sidebar.Resize += (_, _) => LayoutSidebar();
-        if (Theme.Holiday != HolidayTheme.None)
+        if (HolidayArt.HasStaticArt(Theme.Holiday))
             sidebar.Paint += (_, e) => HolidayArt.PaintSidebar(e.Graphics, SidebarArtArea(), Theme.Holiday);
     }
 
@@ -435,11 +456,11 @@ public class MainForm : Form
 
     void BuildPages()
     {
-        contentHost = new Panel { Dock = DockStyle.Fill, BackColor = Theme.ColBg };
+        contentHost = new BufferedPanel { Dock = DockStyle.Fill, BackColor = Theme.ColBg };
 
         if (Theme.IsDiscord)
         {
-            topBar = new Panel { Dock = DockStyle.Top, Height = 48, BackColor = Theme.ColBg };
+            topBar = new BufferedPanel { Dock = DockStyle.Top, Height = 48, BackColor = Theme.ColBg };
             topBar.Paint += (_, e) =>
             {
                 using var pen = new Pen(Theme.ColBorder);
@@ -458,11 +479,11 @@ public class MainForm : Form
             }
         }
 
-        pageHost = new Panel { Dock = DockStyle.Fill, BackColor = Theme.ColBg };
+        pageHost = new BufferedPanel { Dock = DockStyle.Fill, BackColor = Theme.ColBg };
 
-        pagePlay = new Panel { Dock = DockStyle.Fill, BackColor = Theme.ColBg };
-        pageMods = new Panel { Dock = DockStyle.Fill, BackColor = Theme.ColBg, Visible = false };
-        pageSettings = new Panel { Dock = DockStyle.Fill, BackColor = Theme.ColBg, Visible = false };
+        pagePlay = new BufferedPanel { Dock = DockStyle.Fill, BackColor = Theme.ColBg };
+        pageMods = new BufferedPanel { Dock = DockStyle.Fill, BackColor = Theme.ColBg, Visible = false };
+        pageSettings = new BufferedPanel { Dock = DockStyle.Fill, BackColor = Theme.ColBg, Visible = false };
 
         modsView = new ModsView { Dock = DockStyle.Fill };
         pageMods.Controls.Add(modsView);
@@ -619,8 +640,9 @@ public class MainForm : Form
             playTitle, playSubtitle, profileCard, versionCard,
             progress, percentLabel, statusLabel, logCard,
         });
-        profileCard.Paint += (_, e) =>
-            HolidayArt.PaintProfileMotif(e.Graphics, profileCard.ClientRectangle, Theme.Holiday);
+        if (HolidayArt.HasStaticArt(Theme.Holiday))
+            profileCard.Paint += (_, e) =>
+                HolidayArt.PaintProfileMotif(e.Graphics, profileCard.ClientRectangle, Theme.Holiday);
 
         if (Theme.Holiday != HolidayTheme.None && !Theme.IsDiscord)
         {
@@ -1140,6 +1162,7 @@ public class MainForm : Form
 
         if (page == pageMods) modsView?.SetBuild(currentBuild);
         UpdateChannelHeader();
+        snowfall?.InvalidateAll();
     }
 
     void OpenFolder()

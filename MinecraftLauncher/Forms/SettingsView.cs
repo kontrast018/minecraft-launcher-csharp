@@ -29,6 +29,7 @@ public class SettingsView : Panel
     public SettingsView(Settings settings)
     {
         this.settings = settings;
+        DoubleBuffered = true;
         BackColor = Theme.ColBg;
         Font = Theme.FontBody;
 

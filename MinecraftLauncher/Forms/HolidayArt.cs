@@ -8,17 +8,19 @@ namespace MinecraftLauncher.Forms;
 /// <summary>Векторные праздничные рисунки для баннера, карточки профиля и боковой панели.</summary>
 public static class HolidayArt
 {
-    static readonly Color SnowIce = Color.FromArgb(191, 233, 255);
-    static readonly Color SnowWhite = Color.FromArgb(245, 251, 255);
     static readonly Color Gold = Color.FromArgb(255, 209, 102);
     static readonly Color PumpkinBody = Color.FromArgb(255, 138, 31);
     static readonly Color PumpkinStem = Color.FromArgb(98, 184, 88);
     static readonly Color PumpkinFace = Color.FromArgb(42, 20, 10);
     static readonly Color BatLilac = Color.FromArgb(214, 192, 250);
 
+    /// <summary>Статичные рисунки на фоне; у Нового года вместо них анимированный снегопад.</summary>
+    public static bool HasStaticArt(HolidayTheme holiday) =>
+        holiday is HolidayTheme.Halloween or HolidayTheme.Valentine or HolidayTheme.Easter;
+
     public static void PaintSidebar(Graphics g, Rectangle area, HolidayTheme holiday)
     {
-        if (holiday == HolidayTheme.None || area.Width < 60 || area.Height < 60) return;
+        if (holiday == HolidayTheme.None || holiday == HolidayTheme.NewYear || area.Width < 60 || area.Height < 60) return;
 
         var state = g.Save();
         g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -30,16 +32,6 @@ public static class HolidayArt
 
         switch (holiday)
         {
-            case HolidayTheme.NewYear:
-            {
-                float top = area.Y + area.Height * 0.38f;
-                DrawSnowflake(g, cx, top, 36 * s, Color.FromArgb(155, SnowIce), 2.4f * s);
-                DrawSnowflake(g, cx - 52 * s, top - 48 * s, 16 * s, Color.FromArgb(140, SnowWhite), 1.6f * s);
-                DrawSnowflake(g, cx + 54 * s, top + 44 * s, 14 * s, Color.FromArgb(130, SnowIce), 1.5f * s);
-                DrawSparkle(g, cx + 48 * s, top - 42 * s, 7 * s, Color.FromArgb(210, Gold));
-                DrawSparkle(g, cx - 44 * s, top + 50 * s, 5 * s, Color.FromArgb(190, Gold));
-                break;
-            }
             case HolidayTheme.Halloween:
             {
                 float size = 78 * s;
@@ -80,7 +72,7 @@ public static class HolidayArt
 
     public static void PaintProfileMotif(Graphics g, Rectangle bounds, HolidayTheme holiday)
     {
-        if (holiday == HolidayTheme.None || bounds.Width < 260) return;
+        if (holiday == HolidayTheme.None || holiday == HolidayTheme.NewYear || bounds.Width < 260) return;
 
         var state = g.Save();
         g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -88,13 +80,6 @@ public static class HolidayArt
 
         switch (holiday)
         {
-            case HolidayTheme.NewYear:
-                DrawSnowflake(g, right - 28, 34, 20, Color.FromArgb(235, SnowIce), 2.2f);
-                DrawSnowflake(g, right - 68, 24, 11, Color.FromArgb(220, SnowWhite), 1.6f);
-                DrawSparkle(g, right - 90, 44, 6, Color.FromArgb(235, Gold));
-                DrawSparkle(g, right - 8, 14, 4, Color.FromArgb(220, Gold));
-                break;
-
             case HolidayTheme.Halloween:
                 DrawBat(g, right - 84, 22, 28, Color.FromArgb(225, BatLilac));
                 DrawBat(g, right - 66, 44, 18, Color.FromArgb(200, BatLilac));
