@@ -16,6 +16,7 @@ public class MainForm : Form
     NavButton navPlay, navMods, navSettings;
     Control openFolderBtn;
     RoundedButton railLogo, railAdd;
+    HolidayBadge holidayBadge;
     Label brandTitle, brandVersion, menuLabel;
     Label channelTitle, channelSubtitle, searchLabel, userName, userStatus;
     AvatarBadge userAvatar;
@@ -32,6 +33,9 @@ public class MainForm : Form
     bool switchingBuild;
 
     readonly string appliedStyle;
+    readonly bool appliedHolidayEnabled;
+    readonly HolidayTheme appliedHoliday;
+    readonly System.Windows.Forms.Timer holidayTimer = new() { Interval = 60_000 };
     public bool RestartRequested { get; private set; }
 
     // ----- страница «Играть» -----
@@ -50,10 +54,14 @@ public class MainForm : Form
     readonly ToolTip tips = new() { BackColor = Theme.ColField, ForeColor = Theme.ColText };
     bool busy;
 
-    public MainForm()
+    public MainForm() : this(DateTime.Today) { }
+
+    public MainForm(DateTime today)
     {
         appliedStyle = settings.UiStyle == "discord" ? "discord" : "classic";
-        Theme.ApplyStyle(appliedStyle == "discord" ? UiStyle.Discord : UiStyle.Classic);
+        appliedHolidayEnabled = settings.HolidayThemes;
+        appliedHoliday = appliedHolidayEnabled ? HolidayCalendar.ForDate(today) : HolidayTheme.None;
+        Theme.ApplyStyle(appliedStyle == "discord" ? UiStyle.Discord : UiStyle.Classic, appliedHoliday);
         Strings.Lang = settings.Language;
         if (accounts.Accounts.Count == 0)
         {
@@ -90,7 +98,31 @@ public class MainForm : Form
         LayoutSidebar();
         ShowPage(pagePlay);
 
-        Shown += async (_, _) => await LoadReleasesAsync();
+        holidayTimer.Tick += (_, _) => CheckHolidayChange();
+        Shown += async (_, _) =>
+        {
+            LayoutHolidayBadge();
+            holidayTimer.Start();
+            await LoadReleasesAsync();
+        };
+    }
+
+    void CheckHolidayChange()
+    {
+        if (busy || !settings.HolidayThemes) return;
+        if (HolidayCalendar.ForDate(DateTime.Now) != appliedHoliday)
+        {
+            holidayTimer.Stop();
+            RestartRequested = true;
+            Close();
+        }
+    }
+
+    protected override void OnFormClosed(FormClosedEventArgs e)
+    {
+        holidayTimer.Stop();
+        holidayTimer.Dispose();
+        base.OnFormClosed(e);
     }
 
     void EnsureDefaultBuild()
@@ -182,6 +214,48 @@ public class MainForm : Form
             accent, brandTitle, menuLabel, navPlay, navMods, navSettings, openFolderBtn, brandVersion,
         });
         sidebar.Resize += (_, _) => LayoutSidebar();
+        if (Theme.Holiday != HolidayTheme.None)
+            sidebar.Paint += (_, e) => HolidayArt.PaintSidebar(e.Graphics, SidebarArtArea(), Theme.Holiday);
+    }
+
+    Rectangle SidebarArtArea()
+    {
+        int w = sidebar?.ClientSize.Width ?? 0;
+        int h = sidebar?.ClientSize.Height ?? 0;
+        if (Theme.IsDiscord)
+            return new Rectangle(0, 236, w, Math.Max(0, h - 236 - 112));
+        return new Rectangle(0, 316, w, Math.Max(0, h - 316 - 124));
+    }
+
+    HolidayBadge CreateHolidayBadge(bool compact, Color surface)
+    {
+        var badge = new HolidayBadge
+        {
+            SurfaceColor = surface,
+            FillColor = Theme.Blend(Theme.ColBlue, Theme.ColBg, 0.78f),
+            BorderColor = Theme.Blend(Theme.ColBlue, Theme.ColBg, 0.32f),
+            TextColor = Theme.ColText,
+        };
+        badge.Configure(Theme.Holiday, compact,
+            Strings.T("holiday_" + HolidayCalendar.Key(Theme.Holiday)));
+        return badge;
+    }
+
+    void LayoutHolidayBadge()
+    {
+        if (holidayBadge == null) return;
+
+        if (Theme.IsDiscord)
+        {
+            if (topBar == null) return;
+            holidayBadge.Left = Math.Max(8, topBar.ClientSize.Width - holidayBadge.Width - 14);
+            holidayBadge.Top = Math.Max(0, (topBar.ClientSize.Height - holidayBadge.Height) / 2);
+        }
+        else if (pagePlay != null)
+        {
+            holidayBadge.Left = Math.Max(28, pagePlay.ClientSize.Width - 28 - holidayBadge.Width);
+            holidayBadge.Top = 24;
+        }
     }
 
     void BuildDiscordSidebar()
@@ -322,6 +396,8 @@ public class MainForm : Form
             navPlay, navMods, navSettings, openFolderBtn, userPanel,
         });
         sidebar.Resize += (_, _) => LayoutSidebar();
+        if (Theme.Holiday != HolidayTheme.None)
+            sidebar.Paint += (_, e) => HolidayArt.PaintSidebar(e.Graphics, SidebarArtArea(), Theme.Holiday);
     }
 
     RoundedButton MakeRailButton(string text, int top) =>
@@ -347,12 +423,14 @@ public class MainForm : Form
         {
             navPlay.Width = navMods.Width = navSettings.Width = openFolderBtn.Width = w - 16;
             openFolderBtn.Top = h - 60 - 8 - 32;
+            sidebar.Invalidate();
             return;
         }
 
         navPlay.Width = navMods.Width = navSettings.Width = openFolderBtn.Width = w - 32;
         openFolderBtn.Top = h - 96;
         brandVersion.Location = new Point(22, h - 42);
+        sidebar.Invalidate();
     }
 
     void BuildPages()
@@ -371,6 +449,13 @@ public class MainForm : Form
             channelTitle = Theme.MakeLabel("", Theme.FontSection, Theme.ColText, new Point(18, 11));
             channelSubtitle = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(178, 17));
             topBar.Controls.AddRange(new Control[] { channelTitle, channelSubtitle });
+
+            if (Theme.Holiday != HolidayTheme.None)
+            {
+                holidayBadge = CreateHolidayBadge(true, Theme.ColBg);
+                topBar.Controls.Add(holidayBadge);
+                topBar.Resize += (_, _) => LayoutHolidayBadge();
+            }
         }
 
         pageHost = new Panel { Dock = DockStyle.Fill, BackColor = Theme.ColBg };
@@ -534,6 +619,15 @@ public class MainForm : Form
             playTitle, playSubtitle, profileCard, versionCard,
             progress, percentLabel, statusLabel, logCard,
         });
+        profileCard.Paint += (_, e) =>
+            HolidayArt.PaintProfileMotif(e.Graphics, profileCard.ClientRectangle, Theme.Holiday);
+
+        if (Theme.Holiday != HolidayTheme.None && !Theme.IsDiscord)
+        {
+            holidayBadge = CreateHolidayBadge(false, Theme.ColBg);
+            pagePlay.Controls.Add(holidayBadge);
+        }
+
         pagePlay.Resize += (_, _) => LayoutPlay();
     }
 
@@ -596,6 +690,12 @@ public class MainForm : Form
         clearLogBtn.Left = logCard.Width - 18 - clearLogBtn.Width;
         clearLogBtn.Top = 8;
         logBox.Bounds = new Rectangle(14, 44, logCard.Width - 28, Math.Max(40, logCard.Height - 58));
+
+        if (holidayBadge != null && !discord)
+        {
+            holidayBadge.Left = Math.Max(pad, w - pad - holidayBadge.Width);
+            holidayBadge.Top = 24;
+        }
     }
 
     // ================= тексты =================
@@ -646,6 +746,12 @@ public class MainForm : Form
         if (railAdd != null) tips.SetToolTip(railAdd, Strings.T("build_new"));
         modsView?.ApplyTexts();
         settingsView.ApplyTexts();
+        if (holidayBadge != null && Theme.Holiday != HolidayTheme.None)
+        {
+            holidayBadge.Configure(Theme.Holiday, Theme.IsDiscord,
+                Strings.T("holiday_" + HolidayCalendar.Key(Theme.Holiday)));
+            LayoutHolidayBadge();
+        }
         UpdateMemoryLabel();
         RefreshAccounts();
         RefreshBuildsUi();
@@ -673,7 +779,7 @@ public class MainForm : Form
 
     void OnSettingsSaved()
     {
-        if (settings.UiStyle != appliedStyle)
+        if (settings.UiStyle != appliedStyle || settings.HolidayThemes != appliedHolidayEnabled)
         {
             RestartRequested = true;
             Close();

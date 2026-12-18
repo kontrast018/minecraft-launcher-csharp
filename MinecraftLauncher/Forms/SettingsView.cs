@@ -14,8 +14,9 @@ public class SettingsView : Panel
     readonly Label title, subtitle, ramLabel, langLabel, javaLabel, javaHint, hint;
     readonly Label styleLabel, styleHint;
     readonly Label clientLabel, clientHint;
+    readonly Label holidayInfo;
     readonly FlatSlider ramBar;
-    readonly FlatCheckBox fullscreenBox;
+    readonly FlatCheckBox fullscreenBox, holidayBox;
     readonly DropDownButton langBox;
     readonly DropDownButton styleBox;
     readonly FieldPanel javaField;
@@ -34,7 +35,7 @@ public class SettingsView : Panel
         title = Theme.MakeLabel("", Theme.FontTitle, Theme.ColText, new Point(28, 24));
         subtitle = Theme.MakeLabel("", Theme.FontSmall, Theme.ColMuted, new Point(30, 66));
 
-        card = Theme.MakeCard(new Rectangle(28, Theme.IsDiscord ? 16 : 100, 640, 420), Theme.ColBg);
+        card = Theme.MakeCard(new Rectangle(28, Theme.IsDiscord ? 16 : 100, 640, 462), Theme.ColBg);
 
         ramLabel = Theme.MakeLabel("", Theme.FontSmall, Theme.ColText, new Point(20, 22));
         ramBar = new FlatSlider
@@ -85,8 +86,16 @@ public class SettingsView : Panel
         clientBox.Text = settings.MicrosoftClientId;
         clientHint = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(20, 388));
 
+        holidayBox = new FlatCheckBox
+        {
+            Bounds = new Rectangle(20, 408, 360, 24),
+            SurfaceColor = Theme.ColCard,
+            Checked = settings.HolidayThemes,
+        };
+        holidayInfo = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(20, 438));
+
         saveBtn = Theme.MakeButton("", Theme.IsDiscord ? Theme.ColBlue : Theme.ColGreen,
-                                   new Rectangle(28, 540, 150, 44), Theme.ColBg);
+                                   new Rectangle(28, 562, 150, 44), Theme.ColBg);
         saveBtn.Click += (_, _) => Save();
         hint = Theme.MakeLabel("", Theme.FontSmall, Theme.ColGreen, new Point(194, 553));
 
@@ -95,6 +104,7 @@ public class SettingsView : Panel
             ramLabel, ramBar, fullscreenBox, langLabel, langBox,
             styleLabel, styleBox, styleHint,
             javaLabel, javaField, javaHint, clientLabel, clientField, clientHint,
+            holidayBox, holidayInfo,
         });
 
         Controls.AddRange(new Control[] { title, subtitle, card, saveBtn, hint });
@@ -122,6 +132,11 @@ public class SettingsView : Panel
         javaHint.Text = Strings.T("java_hint");
         clientLabel.Text = Strings.T("ms_client_id");
         clientHint.Text = Strings.T("ms_client_hint");
+        holidayBox.Text = Strings.T("holiday_themes");
+        var actual = HolidayCalendar.ForDate(DateTime.Now);
+        holidayInfo.Text = actual == HolidayTheme.None
+            ? Strings.T("holiday_none")
+            : Strings.T("holiday_now", Strings.T("holiday_name_" + HolidayCalendar.Key(actual)));
         saveBtn.Text = Strings.T("save");
         UpdateRamLabel();
 
@@ -161,6 +176,7 @@ public class SettingsView : Panel
         settings.Fullscreen = fullscreenBox.Checked;
         settings.JavaPath = javaBox.Text.Trim();
         settings.MicrosoftClientId = clientBox.Text.Trim();
+        settings.HolidayThemes = holidayBox.Checked;
 
         var name = langBox.SelectedItem?.ToString();
         var key = Strings.LangNames.FirstOrDefault(kv => kv.Value == name).Key;

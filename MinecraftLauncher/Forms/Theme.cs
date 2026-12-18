@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
+using MinecraftLauncher.Core;
 
 namespace MinecraftLauncher.Forms;
 
@@ -14,6 +15,7 @@ public enum UiStyle
 public static class Theme
 {
     public static UiStyle Style { get; private set; } = UiStyle.Classic;
+    public static HolidayTheme Holiday { get; private set; } = HolidayTheme.None;
     public static bool IsDiscord => Style == UiStyle.Discord;
 
     // ----- палитра (заполняется в ApplyStyle) -----
@@ -52,9 +54,10 @@ public static class Theme
 
     static Theme() => ApplyStyle(UiStyle.Classic);
 
-    public static void ApplyStyle(UiStyle style)
+    public static void ApplyStyle(UiStyle style, HolidayTheme? holiday = null)
     {
         Style = style;
+        Holiday = holiday ?? HolidayCalendar.ForDate(DateTime.Now);
 
         if (style == UiStyle.Discord)
         {
@@ -105,6 +108,9 @@ public static class Theme
             InputRadius = 9;
         }
 
+        if (Holiday != HolidayTheme.None)
+            ApplyHolidayPalette(Holiday);
+
         FontTitle = new Font("Segoe UI", 20f, FontStyle.Bold);
         FontBrand = new Font("Segoe UI", 15f, FontStyle.Bold);
         FontSection = new Font("Segoe UI", 12f, FontStyle.Bold);
@@ -113,6 +119,100 @@ public static class Theme
         FontTiny = new Font("Segoe UI", 8.25f);
         FontButton = new Font("Segoe UI Semibold", 10f, FontStyle.Bold);
         FontMono = new Font("Consolas", 9.25f);
+    }
+
+    static void ApplyHolidayPalette(HolidayTheme holiday)
+    {
+        switch (holiday)
+        {
+            case HolidayTheme.NewYear:
+                ColBg = Color.FromArgb(10, 22, 38);
+                ColSidebar = Color.FromArgb(13, 31, 54);
+                ColCard = Color.FromArgb(18, 43, 71);
+                ColCardHover = Color.FromArgb(25, 58, 92);
+                ColField = Color.FromArgb(11, 30, 51);
+                ColBorder = Color.FromArgb(39, 80, 120);
+                ColTrack = Color.FromArgb(42, 75, 107);
+                ColLog = Color.FromArgb(7, 17, 31);
+                ColText = Color.FromArgb(242, 248, 255);
+                ColMuted = Color.FromArgb(168, 196, 223);
+                ColGreen = Color.FromArgb(56, 201, 138);
+                ColGreenDim = Color.FromArgb(21, 61, 46);
+                ColBlue = Color.FromArgb(46, 155, 255);
+                ColBlueDim = Color.FromArgb(26, 62, 94);
+                ColAccentSoft = Color.FromArgb(30, 62, 92);
+                ColRed = Color.FromArgb(255, 92, 108);
+                ColRail = Color.FromArgb(9, 20, 34);
+                ColUserPanel = Color.FromArgb(11, 26, 44);
+                ColChannelActive = Color.FromArgb(27, 58, 90);
+                break;
+
+            case HolidayTheme.Halloween:
+                ColBg = Color.FromArgb(16, 12, 24);
+                ColSidebar = Color.FromArgb(24, 16, 34);
+                ColCard = Color.FromArgb(33, 22, 46);
+                ColCardHover = Color.FromArgb(45, 30, 63);
+                ColField = Color.FromArgb(23, 15, 34);
+                ColBorder = Color.FromArgb(69, 48, 94);
+                ColTrack = Color.FromArgb(58, 40, 80);
+                ColLog = Color.FromArgb(10, 7, 16);
+                ColText = Color.FromArgb(247, 240, 255);
+                ColMuted = Color.FromArgb(187, 169, 208);
+                ColGreen = Color.FromArgb(139, 195, 74);
+                ColGreenDim = Color.FromArgb(38, 54, 23);
+                ColBlue = Color.FromArgb(255, 122, 26);
+                ColBlueDim = Color.FromArgb(74, 43, 18);
+                ColAccentSoft = Color.FromArgb(53, 35, 74);
+                ColRed = Color.FromArgb(255, 77, 90);
+                ColRail = Color.FromArgb(12, 8, 19);
+                ColUserPanel = Color.FromArgb(21, 14, 31);
+                ColChannelActive = Color.FromArgb(53, 35, 74);
+                break;
+
+            case HolidayTheme.Valentine:
+                ColBg = Color.FromArgb(26, 15, 22);
+                ColSidebar = Color.FromArgb(36, 18, 28);
+                ColCard = Color.FromArgb(48, 24, 36);
+                ColCardHover = Color.FromArgb(63, 32, 48);
+                ColField = Color.FromArgb(34, 15, 25);
+                ColBorder = Color.FromArgb(90, 42, 62);
+                ColTrack = Color.FromArgb(76, 36, 54);
+                ColLog = Color.FromArgb(18, 8, 13);
+                ColText = Color.FromArgb(255, 241, 245);
+                ColMuted = Color.FromArgb(217, 170, 185);
+                ColGreen = Color.FromArgb(255, 92, 138);
+                ColGreenDim = Color.FromArgb(75, 30, 48);
+                ColBlue = Color.FromArgb(255, 77, 121);
+                ColBlueDim = Color.FromArgb(77, 26, 45);
+                ColAccentSoft = Color.FromArgb(71, 34, 51);
+                ColRed = Color.FromArgb(255, 77, 109);
+                ColRail = Color.FromArgb(20, 10, 16);
+                ColUserPanel = Color.FromArgb(30, 13, 22);
+                ColChannelActive = Color.FromArgb(71, 34, 51);
+                break;
+
+            case HolidayTheme.Easter:
+                ColBg = Color.FromArgb(16, 26, 22);
+                ColSidebar = Color.FromArgb(20, 35, 28);
+                ColCard = Color.FromArgb(26, 47, 38);
+                ColCardHover = Color.FromArgb(35, 64, 53);
+                ColField = Color.FromArgb(16, 32, 25);
+                ColBorder = Color.FromArgb(53, 87, 70);
+                ColTrack = Color.FromArgb(43, 74, 59);
+                ColLog = Color.FromArgb(10, 19, 15);
+                ColText = Color.FromArgb(242, 255, 247);
+                ColMuted = Color.FromArgb(168, 201, 182);
+                ColGreen = Color.FromArgb(102, 217, 138);
+                ColGreenDim = Color.FromArgb(35, 74, 45);
+                ColBlue = Color.FromArgb(142, 124, 255);
+                ColBlueDim = Color.FromArgb(48, 42, 99);
+                ColAccentSoft = Color.FromArgb(45, 65, 56);
+                ColRed = Color.FromArgb(255, 107, 129);
+                ColRail = Color.FromArgb(12, 21, 17);
+                ColUserPanel = Color.FromArgb(17, 32, 25);
+                ColChannelActive = Color.FromArgb(42, 71, 57);
+                break;
+        }
     }
 
     // ----- фабрики -----

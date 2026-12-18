@@ -26,6 +26,25 @@ data are stored next to the `.exe`.
 - Fullscreen mode, memory allocation, and game language in settings.
 - **Two interfaces** to choose from: classic dark and Discord style. They are
   switched in settings and applied after saving.
+- **Holiday themes** based on the PC date: New Year, Valentine's Day, Orthodox
+  Easter and Halloween change the palette and add festive artwork while keeping
+  the selected interface. Can be turned off in settings.
+
+## Holiday themes
+
+The launcher checks the PC's local date at startup and every minute (if the
+holiday changes while the launcher is open, the window restarts with the new
+theme):
+
+| Theme | When it is shown |
+| --- | --- |
+| New Year | December 15 – January 15 inclusive |
+| Valentine's Day | 10 days before February 14 through 5 days after |
+| Orthodox Easter | 10 days before Orthodox Easter through 5 days after |
+| Halloween | 10 days before October 31 through 5 days after |
+
+Outside these windows the regular dark theme is used. The **Holiday theme based
+on PC date** checkbox in settings turns the automatic holiday styling off or on.
 
 ## Microsoft sign-in
 
@@ -48,7 +67,8 @@ minecraft/            shared game versions, libraries, assets
 instances/<id>/       worlds, mods and settings of an individual build
 ```
 
-- `launcher_data/settings.json` — memory, language, interface, Java path.
+- `launcher_data/settings.json` — memory, language, interface, holiday themes,
+  Java path.
 - `launcher_data/accounts.json` — accounts and encrypted Microsoft tokens.
 - `launcher_data/builds.json` — the list of builds and the selected build.
 - `launcher_data/runtime/` — automatically downloaded Java.
@@ -121,5 +141,6 @@ Ready-to-use builds are attached to
 The code builds (`dotnet build -c Release`) with no warnings and runs: all
 pages, both interfaces, builds, searching and installing mods via Modrinth
 together with dependencies, installing Fabric/Forge/NeoForge, adding,
-switching and removing accounts, and resizing the window have been verified.
-If an unhandled error occurs, a `crash.log` is created next to the `.exe`.
+switching and removing accounts, resizing the window, and all holiday themes
+(date windows, palettes and festive artwork) have been verified. If an
+unhandled error occurs, a `crash.log` is created next to the `.exe`.
