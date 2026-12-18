@@ -20,7 +20,8 @@ data are stored next to the `.exe`.
   installer; the required Java is downloaded automatically.
 - **Mods via Modrinth**: search filtered by game version and loader, installing
   the selected mod together with its required dependencies, a list of installed
-  mods, and file removal.
+  mods, and file removal. Results show each mod's avatar, download count, and a
+  description that expands when the mod is clicked.
 - Automatic installation of the required Java version (Temurin JRE via Adoptium).
 - Real installation progress in percent, a log, and the **Open folder** button.
 - Fullscreen mode, memory allocation, and game language in settings.
@@ -102,9 +103,10 @@ instances/<id>/       worlds, mods and settings of an individual build
    and loader.
 2. Click **Install** — the launcher downloads the game, the loader, and the
    required Java.
-3. Open **Mods**, enter a name, and click **Search**. The **Install** button
-   downloads the mod and its required dependencies into that build's `mods`
-   folder.
+3. Open **Mods**, enter a name, and click **Search**. Results display the mod's
+   avatar, title, and downloads; click a mod to show its description. The
+   **Install** button downloads the mod and its required dependencies into that
+   build's `mods` folder.
 4. **Play** launches the selected build; worlds and mods are separate for each
    build.
 

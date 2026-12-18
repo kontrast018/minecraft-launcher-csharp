@@ -16,6 +16,7 @@ public class ModsView : Panel
 
     int searchGeneration;
     bool busy;
+    readonly ToolTip tips = new() { BackColor = Theme.ColField, ForeColor = Theme.ColText };
 
     public ModsView()
     {
@@ -167,7 +168,12 @@ public class ModsView : Panel
         int width = Math.Max(120, list.ClientSize.Width - 26);
         foreach (Control c in list.Controls)
         {
-            if (c is Label) { c.Width = width; continue; }
+            if (c is ModResultRow row)
+            {
+                row.Width = width;
+                continue;
+            }
+
             c.Width = width;
             foreach (Control child in c.Controls)
                 if (child is RoundedButton btn && btn.Anchor.HasFlag(AnchorStyles.Right))
@@ -177,7 +183,9 @@ public class ModsView : Panel
 
     void ClearResults()
     {
+        var old = resultsList.Controls.Cast<Control>().ToList();
         resultsList.Controls.Clear();
+        foreach (var control in old) control.Dispose();
     }
 
     void ShowEmpty(string text)
@@ -244,50 +252,32 @@ public class ModsView : Panel
 
     Control MakeResultRow(ModHit hit)
     {
-        var row = new RoundedPanel
-        {
-            Width = Math.Max(160, resultsList.ClientSize.Width - 26),
-            Height = 76,
-            Radius = Math.Min(8, Theme.CardRadius),
-            BackColor = Theme.ColCard,
-            SurfaceColor = Theme.ColCard,
-            BorderColor = Theme.ColBorder,
-            Margin = new Padding(0, 0, 0, 8),
-        };
-
-        var badge = new AvatarBadge
-        {
-            Bounds = new Rectangle(10, 10, 36, 36),
-            SurfaceColor = Theme.ColCard,
-            Initial = string.IsNullOrEmpty(hit.Title) ? "?" : char.ToUpperInvariant(hit.Title[0]).ToString(),
-            FillColor = Theme.ColBlueDim,
-            TextColor = Theme.ColBlue,
-        };
-
-        var name = Theme.MakeLabel(hit.Title, Theme.FontSmall, Theme.ColText, new Point(56, 8));
-        name.AutoSize = false;
-        name.Width = Math.Max(80, row.Width - 56 - 132);
-        name.Height = 20;
-        name.AutoEllipsis = true;
-        name.Font = new Font(Theme.FontSmall, FontStyle.Bold);
-
-        var desc = Theme.MakeLabel(hit.Description, Theme.FontTiny, Theme.ColMuted, new Point(56, 28));
-        desc.AutoSize = false;
-        desc.Width = Math.Max(80, row.Width - 56 - 132);
-        desc.Height = 18;
-        desc.AutoEllipsis = true;
-
-        var downloads = Theme.MakeLabel(Strings.T("mods_downloads", hit.Downloads), Theme.FontTiny,
-                                        Theme.ColMuted, new Point(56, 48));
-
-        var install = Theme.MakeButton(Strings.T("mods_install"), Theme.ColBlue,
-                                       new Rectangle(row.Width - 122, 21, 112, 32), Theme.ColCard, 8);
-        install.Font = new Font(Theme.FontTiny, FontStyle.Bold);
-        install.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        install.Click += async (_, _) => await InstallAsync(hit, install);
-
-        row.Controls.AddRange(new Control[] { badge, name, desc, downloads, install });
+        var row = new ModResultRow(hit, Math.Max(160, resultsList.ClientSize.Width - 26));
+        row.InstallButton.Click += async (_, _) => await InstallAsync(hit, row.InstallButton);
+        row.ToggleRequested += (_, _) => ToggleResultRow(row);
+        row.SetToggleToolTip(tips, Strings.T("mods_show_description"));
         return row;
+    }
+
+    void ToggleResultRow(ModResultRow row)
+    {
+        if (row == null || !row.CanExpand) return;
+
+        bool expand = !row.Expanded;
+        if (expand)
+        {
+            foreach (var other in resultsList.Controls.OfType<ModResultRow>())
+            {
+                if (other == row || !other.Expanded) continue;
+                other.SetExpanded(false);
+                other.SetToggleToolTip(tips, Strings.T("mods_show_description"));
+            }
+        }
+
+        row.SetExpanded(expand);
+        row.SetToggleToolTip(tips, Strings.T(expand ? "mods_hide_description" : "mods_show_description"));
+        resultsList.PerformLayout();
+        if (expand) resultsList.ScrollControlIntoView(row);
     }
 
     async Task InstallAsync(ModHit hit, RoundedButton button)
@@ -397,5 +387,11 @@ public class ModsView : Panel
     {
         status.Text = text;
         status.ForeColor = error ? Theme.ColRed : Theme.ColMuted;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) tips.Dispose();
+        base.Dispose(disposing);
     }
 }

@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 
 namespace MinecraftLauncher.Core;
 
-public record ModHit(string Id, string Slug, string Title, string Description, long Downloads);
+public record ModHit(string Id, string Slug, string Title, string Description, long Downloads, string IconUrl = "");
 
 /// <summary>Поиск и установка модов через Modrinth API.</summary>
 public static class Modrinth
@@ -52,7 +52,8 @@ public static class Modrinth
                 (string?)hit["slug"] ?? id!,
                 (string?)hit["title"] ?? id!,
                 (string?)hit["description"] ?? "",
-                (long?)hit["downloads"] ?? 0));
+                (long?)hit["downloads"] ?? 0,
+                (string?)hit["icon_url"] ?? ""));
         }
         return hits;
     }
