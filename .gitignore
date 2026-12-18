@@ -1,0 +1,8 @@
+bin/
+obj/
+launcher_data/
+minecraft/
+crash.log
+*.user
+*.suo
+instances/
