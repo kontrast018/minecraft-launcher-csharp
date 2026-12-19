@@ -31,18 +31,22 @@ public static class Theme
     public static Color ColUserPanel;
     public static Color ColChannelActive;
 
-    public static int CardRadius = 12;
-    public static int InputRadius = 9;
+    public static int CardRadius = 10;
+    public static int InputRadius = 6;
 
     // ----- шрифты -----
     public static Font FontTitle;
     public static Font FontBrand;
     public static Font FontSection;
+    public static Font FontLabel;
+    public static Font FontCaption;
     public static Font FontBody;
     public static Font FontSmall;
     public static Font FontTiny;
     public static Font FontButton;
     public static Font FontMono;
+
+    public static bool FontsReady { get; private set; }
 
     static Theme() => ApplyStyle();
 
@@ -69,20 +73,23 @@ public static class Theme
         ColRail = Color.FromArgb(30, 31, 34);
         ColUserPanel = Color.FromArgb(35, 36, 40);
         ColChannelActive = Color.FromArgb(64, 66, 73);
-        CardRadius = 8;
-        InputRadius = 4;
+        CardRadius = 10;
+        InputRadius = 6;
 
         if (Holiday != HolidayTheme.None)
             ApplyHolidayPalette(Holiday);
 
         FontTitle = new Font("Segoe UI", 20f, FontStyle.Bold);
-        FontBrand = new Font("Segoe UI", 15f, FontStyle.Bold);
+        FontBrand = new Font("Segoe UI", 13f, FontStyle.Bold);
         FontSection = new Font("Segoe UI", 12f, FontStyle.Bold);
+        FontLabel = new Font("Segoe UI Semibold", 9.5f, FontStyle.Regular);
+        FontCaption = new Font("Segoe UI", 8f, FontStyle.Bold);
         FontBody = new Font("Segoe UI", 10f);
         FontSmall = new Font("Segoe UI", 9f);
         FontTiny = new Font("Segoe UI", 8.25f);
-        FontButton = new Font("Segoe UI Semibold", 10f, FontStyle.Bold);
+        FontButton = new Font("Segoe UI Semibold", 10f, FontStyle.Regular);
         FontMono = new Font("Consolas", 9.25f);
+        FontsReady = true;
     }
 
     static void ApplyHolidayPalette(HolidayTheme holiday)
@@ -194,16 +201,17 @@ public static class Theme
         };
 
     public static RoundedButton MakeButton(string text, Color back, Rectangle bounds,
-                                           Color surface, int radius = 10)
+                                           Color surface, int radius = 9)
     {
         var b = new RoundedButton
         {
             Text = text,
             Bounds = bounds,
-            Radius = Math.Min(radius, 8),
+            Radius = Math.Min(radius, CardRadius),
             BackColor = back,
             SurfaceColor = surface,
             ForeColor = Color.White,
+            BorderColor = Blend(back, Color.White, 0.16f),
             Font = FontButton,
         };
         b.HoverColor = Blend(back, Color.White, 0.10f);
@@ -256,18 +264,47 @@ public static class Theme
     }
 }
 
-/// <summary>Панель со скруглёнными углами и тонкой рамкой.</summary>
+/// <summary>Панель со скруглёнными углами, тонкой рамкой и мягкой подсветкой при наведении.</summary>
 public class RoundedPanel : Panel
 {
-    public int Radius { get; set; } = 12;
+    public int Radius { get; set; } = 10;
     public Color SurfaceColor { get; set; } = Theme.ColBg;
     public Color BorderColor { get; set; } = Color.Transparent;
+    public Color HoverColor { get; set; } = Color.Empty;
+    public Color HoverBorderColor { get; set; } = Color.Empty;
+
+    bool hovered;
 
     public RoundedPanel()
     {
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
                  ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
         BackColor = Theme.ColCard;
+    }
+
+    public virtual void SetHover(bool value)
+    {
+        if (HoverColor.A == 0 && HoverBorderColor.A == 0) return;
+        if (hovered == value) return;
+        hovered = value;
+        Invalidate();
+    }
+
+    protected bool Hovered => hovered;
+
+    public void RefreshHover() =>
+        SetHover(ClientRectangle.Contains(PointToClient(Cursor.Position)));
+
+    protected override void OnMouseEnter(EventArgs e)
+    {
+        SetHover(true);
+        base.OnMouseEnter(e);
+    }
+
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        RefreshHover();
+        base.OnMouseLeave(e);
     }
 
     protected override void OnPaintBackground(PaintEventArgs e) { /* фон рисуется в OnPaint */ }
@@ -280,22 +317,26 @@ public class RoundedPanel : Panel
 
         var r = new Rectangle(0, 0, Width - 1, Height - 1);
         using var path = Theme.RoundRect(r, Radius);
-        using var fill = new SolidBrush(BackColor);
+        var fillColor = hovered && HoverColor.A > 0 ? HoverColor : BackColor;
+        using var fill = new SolidBrush(fillColor);
         g.FillPath(fill, path);
-        if (BorderColor.A > 0)
+
+        var border = hovered && HoverBorderColor.A > 0 ? HoverBorderColor : BorderColor;
+        if (border.A > 0)
         {
-            using var pen = new Pen(BorderColor);
+            using var pen = new Pen(border);
             g.DrawPath(pen, path);
         }
         base.OnPaint(e);
     }
 }
 
-/// <summary>Кнопка со скруглёнными углами, наведением и нажатием.</summary>
+/// <summary>Кнопка со скруглёнными углами, наведением, нажатием и лёгким объёмом.</summary>
 public class RoundedButton : Button
 {
     public int Radius { get; set; } = 10;
     public Color SurfaceColor { get; set; } = Theme.ColBg;
+    public Color BorderColor { get; set; } = Color.Empty;
     public Color HoverColor { get; set; }
     public Color PressColor { get; set; }
 
@@ -309,7 +350,7 @@ public class RoundedButton : Button
         FlatAppearance.BorderSize = 0;
         UseVisualStyleBackColor = false;
         Cursor = Cursors.Hand;
-        Font = Theme.FontButton;
+        Font = Theme.FontsReady ? Theme.FontButton : new Font("Segoe UI Semibold", 10f, FontStyle.Regular);
         ForeColor = Color.White;
         TabStop = false;
     }
@@ -334,9 +375,25 @@ public class RoundedButton : Button
         }
 
         var r = new Rectangle(0, 0, Width - 1, Height - 1);
-        using (var path = Theme.RoundRect(r, Radius))
+        using var path = Theme.RoundRect(r, Radius);
         using (var brush = new SolidBrush(face))
             g.FillPath(brush, path);
+
+        if (Radius > 0 && Width > 4 && Height > 4)
+        {
+            using var glow = new LinearGradientBrush(new Rectangle(0, 0, Width, Height),
+                Color.FromArgb(Enabled ? 34 : 12, 255, 255, 255),
+                Color.FromArgb(0, 255, 255, 255), LinearGradientMode.Vertical);
+            g.FillPath(glow, path);
+        }
+
+        Color border = BorderColor.A > 0
+            ? BorderColor
+            : Theme.Blend(face, Color.White, 0.16f);
+        if (!Enabled) border = Theme.Blend(face, SurfaceColor, 0.45f);
+        else if (press) border = Theme.Blend(face, Color.Black, 0.16f);
+        using (var pen = new Pen(border))
+            g.DrawPath(pen, path);
 
         TextRenderer.DrawText(g, Text, Font, r, text,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
@@ -347,6 +404,7 @@ public class RoundedButton : Button
     protected override void OnMouseLeave(EventArgs e) { hover = false; press = false; Invalidate(); base.OnMouseLeave(e); }
     protected override void OnMouseDown(MouseEventArgs e) { press = true; Invalidate(); base.OnMouseDown(e); }
     protected override void OnMouseUp(MouseEventArgs e) { press = false; Invalidate(); base.OnMouseUp(e); }
+    protected override void OnMouseCaptureChanged(EventArgs e) { press = false; Invalidate(); base.OnMouseCaptureChanged(e); }
     protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
 }
 
@@ -354,7 +412,7 @@ public class RoundedButton : Button
 public class NavButton : Control
 {
     public Color SurfaceColor { get; set; } = Theme.ColSidebar;
-    public int Radius { get; set; } = 10;
+    public int Radius { get; set; } = 6;
 
     bool active, hover;
 
@@ -383,22 +441,25 @@ public class NavButton : Control
 
         var r = new Rectangle(0, 0, Width - 1, Height - 1);
         using var path = Theme.RoundRect(r, Radius);
-
-        if (Active)
-        {
-            using var brush = new SolidBrush(Theme.ColChannelActive);
+        using (var brush = new SolidBrush(Active ? Theme.ColChannelActive : Theme.ColCard))
             g.FillPath(brush, path);
-        }
-        else if (hover)
+        if (Active || hover)
         {
-            using var brush = new SolidBrush(Theme.ColCardHover);
-            g.FillPath(brush, path);
+            using var edge = new Pen(Theme.Blend(Active ? Theme.ColChannelActive : Theme.ColCardHover,
+                                                 Color.White, 0.07f));
+            g.DrawPath(edge, path);
         }
 
-        int left = 10;
+        int markerH = Math.Min(18, Height - 14);
+        var marker = new Rectangle(3, (Height - markerH) / 2, 3, markerH);
+        using var markerPath = Theme.RoundRect(marker, 2);
+        using (var markerBrush = new SolidBrush(Active ? Theme.ColBlue : Color.Transparent))
+            g.FillPath(markerBrush, markerPath);
+
+        int left = 12;
         var textRect = new Rectangle(left, 0, Width - left - 10, Height);
         TextRenderer.DrawText(g, Text, Font, textRect,
-            Active ? Theme.ColText : Theme.ColMuted,
+            Active || hover ? Theme.ColText : Theme.ColMuted,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
             TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
     }
@@ -436,6 +497,8 @@ public class PillLabel : Control
             using var path = Theme.RoundRect(r, Height / 2);
             using var brush = new SolidBrush(FillColor);
             g.FillPath(brush, path);
+            using var pen = new Pen(Theme.Blend(FillColor, Color.White, 0.12f));
+            g.DrawPath(pen, path);
         }
 
         TextRenderer.DrawText(g, Text, Font, ClientRectangle, TextColor,
@@ -475,10 +538,11 @@ public class AvatarBadge : Control
 
         int d = Math.Min(Width, Height) - 1;
         var circle = new Rectangle((Width - d) / 2, (Height - d) / 2, d, d);
-        using (var brush = new SolidBrush(FillColor))
+        using (var brush = new LinearGradientBrush(circle,
+                   Theme.Blend(FillColor, TextColor, 0.16f), FillColor, LinearGradientMode.Vertical))
             g.FillEllipse(brush, circle);
 
-        using var pen = new Pen(Theme.Blend(FillColor, TextColor, 0.35f));
+        using var pen = new Pen(Theme.Blend(FillColor, TextColor, 0.42f));
         g.DrawEllipse(pen, circle);
 
         using var initialFont = new Font("Segoe UI Semibold", Math.Max(7f, d * 0.38f), FontStyle.Bold);
@@ -563,7 +627,9 @@ public class FlatProgressBar : Control
             int w = (int)Math.Round((Width - 1) * Math.Clamp(value / 100.0, 0, 1));
             var fill = new Rectangle(0, 0, Math.Max(w, Height), Height - 1);
             using var fillPath = Theme.RoundRect(fill, Height / 2);
-            g.FillPath(brush2, fillPath);
+            using var fillBrush = new LinearGradientBrush(fill,
+                BarColor, Theme.Blend(BarColor, Color.White, 0.18f), LinearGradientMode.Horizontal);
+            g.FillPath(fillBrush, fillPath);
         }
     }
 }

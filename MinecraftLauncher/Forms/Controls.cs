@@ -9,6 +9,8 @@ public class FieldPanel : RoundedPanel
 {
     public TextBox Box { get; private set; }
 
+    bool focused, hovered;
+
     public FieldPanel()
     {
         Radius = Theme.InputRadius;
@@ -23,9 +25,21 @@ public class FieldPanel : RoundedPanel
             ForeColor = Theme.ColText,
             Font = Theme.FontBody,
         };
-        Box.GotFocus += (_, _) => { BorderColor = Theme.ColBlue; Invalidate(); };
-        Box.LostFocus += (_, _) => { BorderColor = Theme.ColBorder; Invalidate(); };
+        Box.GotFocus += (_, _) => { focused = true; UpdateBorder(); };
+        Box.LostFocus += (_, _) => { focused = false; UpdateBorder(); };
+        Box.MouseEnter += (_, _) => { hovered = true; UpdateBorder(); };
+        Box.MouseLeave += (_, _) => { hovered = false; UpdateBorder(); };
+        MouseEnter += (_, _) => { hovered = true; UpdateBorder(); };
+        MouseLeave += (_, _) => { hovered = false; UpdateBorder(); };
         Controls.Add(Box);
+    }
+
+    void UpdateBorder()
+    {
+        BorderColor = focused ? Theme.ColBlue
+            : hovered ? Theme.Blend(Theme.ColBorder, Theme.ColText, 0.28f)
+            : Theme.ColBorder;
+        Invalidate();
     }
 
     protected override void OnResize(EventArgs e)
@@ -40,8 +54,6 @@ public class FieldPanel : RoundedPanel
 /// <summary>Выпадающий список в стиле темы: поле-кнопка и собственный попап.</summary>
 public class DropDownButton : Control
 {
-    static readonly Font ChevronFont = new("Segoe UI", 9f);
-
     readonly List<string> items = new();
     int selectedIndex = -1;
     bool hover, open, pendingOpen;
@@ -100,7 +112,8 @@ public class DropDownButton : Control
         var r = new Rectangle(0, 0, Width - 1, Height - 1);
         using var path = Theme.RoundRect(r, Radius);
 
-        using (var fill = new SolidBrush(FieldColor))
+        var fieldFill = hover || open ? Theme.Blend(FieldColor, Color.White, 0.04f) : FieldColor;
+        using (var fill = new SolidBrush(fieldFill))
             g.FillPath(fill, path);
 
         Color border = !Enabled ? Theme.ColBorder
@@ -115,11 +128,23 @@ public class DropDownButton : Control
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
             TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
-        var chevronRect = new Rectangle(Width - 30, 0, 20, Height);
-        TextRenderer.DrawText(g, "▾", ChevronFont, chevronRect,
-            Enabled ? Theme.ColMuted : Theme.ColBorder,
-            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
-            TextFormatFlags.NoPrefix);
+        var chevron = new Rectangle(Width - 30, 0, 20, Height);
+        Color chevronColor = !Enabled ? Theme.ColBorder
+                           : open || hover ? Theme.ColText
+                           : Theme.ColMuted;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        using (var pen = new Pen(chevronColor, 1.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+        {
+            float cx = chevron.X + chevron.Width / 2f;
+            float cy = chevron.Y + chevron.Height / 2f;
+            float dy = open ? -2.5f : 2.5f;
+            g.DrawLines(pen, new[]
+            {
+                new PointF(cx - 4f, cy - dy),
+                new PointF(cx, cy + dy),
+                new PointF(cx + 4f, cy - dy),
+            });
+        }
     }
 
     protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
@@ -148,14 +173,14 @@ public class DropDownButton : Control
 
         var list = new ListBox
         {
-            Width = Math.Max(Width, 200),
-            Height = Math.Min(320, Math.Max(46, items.Count * 26 + 4)),
+            Width = Math.Max(Width, 220),
+            Height = Math.Min(340, Math.Max(56, items.Count * 30 + 10)),
             BorderStyle = BorderStyle.None,
             BackColor = Theme.ColField,
             ForeColor = Theme.ColText,
             Font = Theme.FontBody,
             DrawMode = DrawMode.OwnerDrawFixed,
-            ItemHeight = 26,
+            ItemHeight = 30,
             IntegralHeight = false,
         };
         list.Items.AddRange(items.Cast<object>().ToArray());
@@ -216,15 +241,33 @@ public class DropDownButton : Control
     {
         if (e.Index < 0) return;
         bool selected = (e.State & DrawItemState.Selected) != 0;
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
 
-        using (var bg = new SolidBrush(selected ? Theme.ColAccentSoft : Theme.ColField))
-            e.Graphics.FillRectangle(bg, e.Bounds);
+        using (var bg = new SolidBrush(Theme.ColField))
+            g.FillRectangle(bg, e.Bounds);
 
-        var textRect = new Rectangle(e.Bounds.X + 12, e.Bounds.Y, e.Bounds.Width - 24, e.Bounds.Height);
-        TextRenderer.DrawText(e.Graphics, list.Items[e.Index]?.ToString(), e.Font, textRect,
+        var row = new Rectangle(4, e.Bounds.Y + 2, list.ClientSize.Width - 9, e.Bounds.Height - 4);
+        if (selected)
+        {
+            using var path = Theme.RoundRect(row, 5);
+            using var fill = new SolidBrush(Theme.ColBlueDim);
+            g.FillPath(fill, path);
+        }
+
+        var textRect = new Rectangle(16, e.Bounds.Y, list.ClientSize.Width - 46, e.Bounds.Height);
+        TextRenderer.DrawText(g, list.Items[e.Index]?.ToString(), list.Font, textRect,
             selected ? Theme.ColText : Theme.ColMuted,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
             TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+
+        if (selected)
+        {
+            var markRect = new Rectangle(list.ClientSize.Width - 30, e.Bounds.Y, 18, e.Bounds.Height);
+            TextRenderer.DrawText(g, "✓", list.Font, markRect, Theme.ColBlue,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                TextFormatFlags.NoPrefix);
+        }
     }
 }
 
@@ -290,27 +333,38 @@ public class FlatSlider : Control
         g.Clear(SurfaceColor);
 
         int cy = Height / 2;
-        var track = new Rectangle(TrackX0, cy - 2, TrackX1 - TrackX0, 4);
-        using (var path = Theme.RoundRect(track, 2))
+        var track = new Rectangle(TrackX0, cy - 3, TrackX1 - TrackX0, 6);
+        using (var path = Theme.RoundRect(track, 3))
         using (var brush = new SolidBrush(TrackColor))
             g.FillPath(brush, path);
 
         int kx = KnobX;
         if (kx > TrackX0)
         {
-            var fill = new Rectangle(TrackX0, cy - 2, kx - TrackX0, 4);
-            using var path = Theme.RoundRect(fill, 2);
+            var fill = new Rectangle(TrackX0, cy - 3, kx - TrackX0, 6);
+            using var path = Theme.RoundRect(fill, 3);
             using var brush = new SolidBrush(BarColor);
             g.FillPath(brush, path);
         }
 
-        var knob = new Rectangle(kx - 7, cy - 7, 14, 14);
-        using (var brush = new SolidBrush(Theme.ColBg))
+        bool hot = dragging || hover;
+        int d = hot ? 20 : 18;
+        var knob = new Rectangle(kx - d / 2, cy - d / 2, d, d);
+        using (var shadow = new SolidBrush(Color.FromArgb(70, 0, 0, 0)))
+            g.FillEllipse(shadow, new Rectangle(knob.X, knob.Y + 1, knob.Width, knob.Height));
+        using (var brush = new SolidBrush(hot ? Theme.ColText : Color.White))
             g.FillEllipse(brush, knob);
-        var inner = new Rectangle(kx - 5, cy - 5, 10, 10);
+        using (var pen = new Pen(BarColor, 2f))
+            g.DrawEllipse(pen, new Rectangle(knob.X + 1, knob.Y + 1, knob.Width - 2, knob.Height - 2));
+        var dot = new Rectangle(kx - 3, cy - 3, 7, 7);
         using (var brush = new SolidBrush(BarColor))
-            g.FillEllipse(brush, inner);
+            g.FillEllipse(brush, dot);
     }
+
+    bool hover;
+
+    protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
 
     void SetFromX(int x)
     {
@@ -383,14 +437,12 @@ public class FlatCheckBox : Control
         g.Clear(SurfaceColor);
 
         var box = new Rectangle(0, (Height - 18) / 2, 18, 18);
-        using var path = Theme.RoundRect(box, 4);
+        using var path = Theme.RoundRect(box, 5);
         using (var brush = new SolidBrush(check ? Theme.ColGreen : Theme.ColField))
             g.FillPath(brush, path);
-        if (!check)
-        {
-            using var pen = new Pen(Theme.ColBorder);
+        using (var pen = new Pen(check ? Theme.Blend(Theme.ColGreen, Color.White, 0.22f)
+                                       : hover ? Theme.ColBlue : Theme.ColBorder))
             g.DrawPath(pen, path);
-        }
 
         TextRenderer.DrawText(g, Text, Font, new Rectangle(28, 0, Width - 30, Height), ForeColor,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
@@ -403,6 +455,11 @@ public class FlatCheckBox : Control
                 Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
     }
+
+    bool hover;
+
+    protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+    protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
 
     protected override void OnClick(EventArgs e)
     {

@@ -31,15 +31,21 @@ public class SettingsView : Panel
         BackColor = Theme.ColBg;
         Font = Theme.FontBody;
 
-        card = Theme.MakeCard(new Rectangle(28, 16, 640, 446), Theme.ColBg);
+        card = Theme.MakeCard(new Rectangle(28, 16, 640, 466), Theme.ColBg);
+        card.Paint += (_, e) =>
+        {
+            using var pen = new Pen(Theme.Blend(Theme.ColBorder, Theme.ColCard, 0.5f));
+            foreach (var y in new[] { 120, 390 })
+                e.Graphics.DrawLine(pen, 20, y, card.Width - 20, y);
+        };
 
-        ramLabel = Theme.MakeLabel("", Theme.FontSmall, Theme.ColText, new Point(20, 22));
+        ramLabel = Theme.MakeLabel("", Theme.FontLabel, Theme.ColText, new Point(20, 20));
         ramBar = new FlatSlider
         {
             // шаг 512 МБ: от 1024 до 16384 МБ
             Minimum = 2,
             Maximum = 32,
-            Bounds = new Rectangle(20, 54, 560, 26),
+            Bounds = new Rectangle(20, 48, 560, 28),
             SurfaceColor = Theme.ColCard,
         };
         ramBar.Value = Math.Clamp(settings.RamMb / RamStepMb, ramBar.Minimum, ramBar.Maximum);
@@ -48,43 +54,43 @@ public class SettingsView : Panel
         fullscreenBox = new FlatCheckBox
         {
             Text = Strings.T("fullscreen"),
-            Bounds = new Rectangle(20, 104, 240, 24),
+            Bounds = new Rectangle(20, 84, 300, 24),
             SurfaceColor = Theme.ColCard,
             Checked = settings.Fullscreen,
         };
 
-        langLabel = Theme.MakeLabel("", Theme.FontSmall, Theme.ColText, new Point(20, 136));
+        langLabel = Theme.MakeLabel("", Theme.FontLabel, Theme.ColText, new Point(20, 132));
         langBox = new DropDownButton
         {
-            Bounds = new Rectangle(20, 160, 224, 34),
+            Bounds = new Rectangle(20, 156, 280, 36),
             SurfaceColor = Theme.ColCard,
             FieldColor = Theme.ColField,
         };
 
-        javaLabel = Theme.MakeLabel("", Theme.FontSmall, Theme.ColText, new Point(20, 206));
-        javaField = new FieldPanel { Bounds = new Rectangle(20, 230, 560, 34), SurfaceColor = Theme.ColCard };
+        javaLabel = Theme.MakeLabel("", Theme.FontLabel, Theme.ColText, new Point(20, 206));
+        javaField = new FieldPanel { Bounds = new Rectangle(20, 230, 560, 36), SurfaceColor = Theme.ColCard };
         javaBox = javaField.Box;
         javaBox.Text = settings.JavaPath;
-        javaHint = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(20, 268));
+        javaHint = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(20, 270));
 
-        clientLabel = Theme.MakeLabel("", Theme.FontSmall, Theme.ColText, new Point(20, 296));
-        clientField = new FieldPanel { Bounds = new Rectangle(20, 320, 560, 34), SurfaceColor = Theme.ColCard };
+        clientLabel = Theme.MakeLabel("", Theme.FontLabel, Theme.ColText, new Point(20, 298));
+        clientField = new FieldPanel { Bounds = new Rectangle(20, 322, 560, 36), SurfaceColor = Theme.ColCard };
         clientBox = clientField.Box;
         clientBox.Text = settings.MicrosoftClientId;
-        clientHint = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(20, 358));
+        clientHint = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(20, 362));
 
         holidayBox = new FlatCheckBox
         {
-            Bounds = new Rectangle(20, 384, 360, 24),
+            Bounds = new Rectangle(20, 402, 400, 26),
             SurfaceColor = Theme.ColCard,
             Checked = settings.HolidayThemes,
         };
-        holidayInfo = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(20, 414));
+        holidayInfo = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(20, 432));
 
         saveBtn = Theme.MakeButton("", Theme.ColBlue,
-                                   new Rectangle(28, 482, 150, 44), Theme.ColBg);
+                                   new Rectangle(28, 486, 160, 44), Theme.ColBg, 10);
         saveBtn.Click += (_, _) => Save();
-        hint = Theme.MakeLabel("", Theme.FontSmall, Theme.ColGreen, new Point(194, 473));
+        hint = Theme.MakeLabel("", Theme.FontSmall, Theme.ColGreen, new Point(204, 499));
 
         card.Controls.AddRange(new Control[]
         {
@@ -133,11 +139,11 @@ public class SettingsView : Panel
         javaField.Width = inner;
         clientField.Width = inner;
 
-        int colW = Math.Max(120, (inner - 10) / 2);
-        langBox.Width = colW;
+        langBox.Width = Math.Min(300, inner);
 
         saveBtn.Top = card.Bottom + 20;
-        hint.Location = new Point(saveBtn.Right + 16, saveBtn.Top + 14);
+        hint.Location = new Point(saveBtn.Right + 16, saveBtn.Top + 13);
+        card.Invalidate();
     }
 
     void Save()

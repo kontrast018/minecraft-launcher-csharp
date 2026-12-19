@@ -8,6 +8,7 @@ public class ModsView : Panel
     BuildInfo build;
 
     readonly Label resultsTitle, installedTitle, status;
+    readonly Label searchPlaceholder;
     readonly FieldPanel searchField;
     readonly TextBox searchBox;
     readonly RoundedButton searchBtn;
@@ -28,22 +29,48 @@ public class ModsView : Panel
         searchBox = searchField.Box;
         searchBox.KeyDown += (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; _ = SearchAsync(); } };
 
-        searchBtn = Theme.MakeButton("", Theme.ColBlue, new Rectangle(0, 0, 104, 36), Theme.ColBg, 9);
-        searchBtn.Font = Theme.FontSmall;
+        searchPlaceholder = new Label
+        {
+            AutoSize = false,
+            BackColor = Theme.ColField,
+            ForeColor = Theme.ColMuted,
+            Font = Theme.FontBody,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Cursor = Cursors.IBeam,
+        };
+        searchPlaceholder.Click += (_, _) => FocusSearch();
+        searchField.Controls.Add(searchPlaceholder);
+        searchPlaceholder.BringToFront();
+        searchBox.TextChanged += (_, _) => UpdatePlaceholder();
+        searchBox.Enter += (_, _) => UpdatePlaceholder();
+        searchBox.Leave += (_, _) => UpdatePlaceholder();
+        searchField.Resize += (_, _) => LayoutPlaceholder();
+
+        searchBtn = Theme.MakeButton("", Theme.ColBlue, new Rectangle(0, 0, 108, 36), Theme.ColBg, 8);
         searchBtn.Click += (_, _) => _ = SearchAsync();
 
         resultsCard = Theme.MakeCard(new Rectangle(28, 148, 600, 260), Theme.ColBg);
-        resultsTitle = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(16, 10));
+        resultsTitle = Theme.MakeLabel("", Theme.FontCaption, Theme.ColMuted, new Point(16, 11));
+        resultsCard.Paint += (_, e) =>
+        {
+            using var pen = new Pen(Theme.Blend(Theme.ColBorder, Theme.ColCard, 0.55f));
+            e.Graphics.DrawLine(pen, 16, 34, resultsCard.Width - 16, 34);
+        };
 
         resultsList = MakeFlowList();
-        resultsList.Bounds = new Rectangle(10, 34, 580, 216);
+        resultsList.Bounds = new Rectangle(10, 40, 580, 210);
         resultsCard.Controls.AddRange(new Control[] { resultsTitle, resultsList });
 
         installedCard = Theme.MakeCard(new Rectangle(28, 424, 600, 160), Theme.ColBg);
-        installedTitle = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(16, 10));
+        installedTitle = Theme.MakeLabel("", Theme.FontCaption, Theme.ColMuted, new Point(16, 11));
+        installedCard.Paint += (_, e) =>
+        {
+            using var pen = new Pen(Theme.Blend(Theme.ColBorder, Theme.ColCard, 0.55f));
+            e.Graphics.DrawLine(pen, 16, 34, installedCard.Width - 16, 34);
+        };
 
         installedList = MakeFlowList();
-        installedList.Bounds = new Rectangle(10, 34, 580, 116);
+        installedList.Bounds = new Rectangle(10, 40, 580, 110);
         installedCard.Controls.AddRange(new Control[] { installedTitle, installedList });
 
         status = Theme.MakeLabel("", Theme.FontSmall, Theme.ColMuted, new Point(30, 600));
@@ -78,9 +105,32 @@ public class ModsView : Panel
     public void ApplyTexts()
     {
         searchBtn.Text = Strings.T("mods_find");
+        searchPlaceholder.Text = Strings.T("mods_search_placeholder");
         resultsTitle.Text = Strings.T("mods_results");
         installedTitle.Text = Strings.T("mods_installed");
+        UpdatePlaceholder();
         RefreshInstalledMods();
+    }
+
+    void UpdatePlaceholder()
+    {
+        if (searchPlaceholder == null) return;
+        searchPlaceholder.Visible = searchBox.TextLength == 0 && !searchBox.Focused;
+    }
+
+    void LayoutPlaceholder()
+    {
+        if (searchPlaceholder == null) return;
+        int y = Math.Max(4, (searchField.Height - 22) / 2);
+        searchPlaceholder.SetBounds(12, y, Math.Max(20, searchField.Width - 24), 22);
+    }
+
+    public void FocusSearch()
+    {
+        if (!searchBox.CanFocus) return;
+        searchBox.Focus();
+        searchBox.SelectAll();
+        UpdatePlaceholder();
     }
 
     public void SetBuild(BuildInfo value)
@@ -118,10 +168,11 @@ public class ModsView : Panel
         const int pad = 16;
         const int top = 16;
 
-        int searchW = Math.Max(160, w - pad * 2 - 116);
+        int searchW = Math.Max(160, w - pad * 2 - searchBtn.Width - 12);
         searchField.SetBounds(pad, top, searchW, 36);
+        LayoutPlaceholder();
         searchBtn.Location = new Point(pad + searchW + 12, top);
-        searchBtn.Size = new Size(104, 36);
+        searchBtn.Size = new Size(108, 36);
 
         int contentTop = top + 52;
         int bottom = h - 36;
@@ -133,8 +184,8 @@ public class ModsView : Panel
         resultsCard.Bounds = new Rectangle(pad, contentTop, innerW, resultsH);
         installedCard.Bounds = new Rectangle(pad, contentTop + resultsH + 12, innerW, installedH);
 
-        resultsList.SetBounds(10, 34, resultsCard.Width - 20, resultsCard.Height - 44);
-        installedList.SetBounds(10, 34, installedCard.Width - 20, installedCard.Height - 44);
+        resultsList.SetBounds(10, 40, resultsCard.Width - 20, resultsCard.Height - 50);
+        installedList.SetBounds(10, 40, installedCard.Width - 20, installedCard.Height - 50);
 
         status.SetBounds(pad, h - 30, innerW, 20);
 
@@ -329,21 +380,39 @@ public class ModsView : Panel
             BackColor = Theme.ColCard,
             SurfaceColor = Theme.ColCard,
             BorderColor = Theme.ColBorder,
-            Margin = new Padding(0, 0, 0, 6),
+            HoverColor = Theme.ColCardHover,
+            HoverBorderColor = Theme.Blend(Theme.ColBorder, Theme.ColText, 0.22f),
+            Margin = new Padding(0, 0, 0, 8),
         };
 
-        var label = Theme.MakeLabel(name, Theme.FontSmall, Theme.ColText, new Point(12, 12));
+        var label = Theme.MakeLabel(name, Theme.FontSmall, Theme.ColText, new Point(14, 12));
         label.AutoSize = false;
-        label.Width = Math.Max(80, row.Width - 110);
+        label.BackColor = Theme.ColCard;
+        label.Width = Math.Max(80, row.Width - 114);
         label.Height = 20;
         label.AutoEllipsis = true;
 
         var remove = Theme.MakeButton(Strings.T("mods_remove"), Theme.ColField,
-                                      new Rectangle(row.Width - 88, 8, 78, 28), Theme.ColCard, 7);
+                                      new Rectangle(row.Width - 90, 8, 78, 28), Theme.ColCard, 7);
         remove.Font = Theme.FontTiny;
         remove.ForeColor = Theme.ColMuted;
         remove.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         remove.Click += (_, _) => RemoveMod(path, name);
+
+        void SyncInstalledHover()
+        {
+            bool on = row.ClientRectangle.Contains(row.PointToClient(Cursor.Position));
+            row.SetHover(on);
+            remove.SurfaceColor = on ? Theme.ColCardHover : Theme.ColCard;
+            remove.Invalidate();
+        }
+
+        row.MouseEnter += (_, _) => SyncInstalledHover();
+        row.MouseLeave += (_, _) => SyncInstalledHover();
+        label.MouseEnter += (_, _) => SyncInstalledHover();
+        label.MouseLeave += (_, _) => SyncInstalledHover();
+        remove.MouseEnter += (_, _) => SyncInstalledHover();
+        remove.MouseLeave += (_, _) => SyncInstalledHover();
 
         row.Controls.AddRange(new Control[] { label, remove });
         return row;

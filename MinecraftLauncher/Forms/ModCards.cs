@@ -112,10 +112,12 @@ public sealed class ModResultRow : RoundedPanel
 
         Width = Math.Max(160, width);
         Height = HeaderHeight;
-        Radius = Math.Min(8, Theme.CardRadius);
+        Radius = Theme.CardRadius;
         BackColor = Theme.ColCard;
         SurfaceColor = Theme.ColCard;
         BorderColor = Theme.ColBorder;
+        HoverColor = Theme.ColCardHover;
+        HoverBorderColor = Theme.Blend(Theme.ColBorder, Theme.ColText, 0.22f);
 
         avatar = new ModAvatar
         {
@@ -126,15 +128,14 @@ public sealed class ModResultRow : RoundedPanel
             Initial = string.IsNullOrEmpty(hit.Title) ? "?" : char.ToUpperInvariant(hit.Title[0]).ToString(),
         };
 
-        name = Theme.MakeLabel(hit.Title ?? "", Theme.FontSmall, Theme.ColText, new Point(TextLeft, 13));
+        name = Theme.MakeLabel(hit.Title ?? "", Theme.FontLabel, Theme.ColText, new Point(TextLeft, 12));
         name.AutoSize = false;
         name.Height = 20;
         name.AutoEllipsis = true;
-        name.Font = new Font(Theme.FontSmall, FontStyle.Bold);
         name.BackColor = Theme.ColCard;
 
         downloads = Theme.MakeLabel(Strings.T("mods_downloads", hit.Downloads), Theme.FontTiny,
-                                    Theme.ColMuted, new Point(TextLeft, 35));
+                                    Theme.ColMuted, new Point(TextLeft, 34));
         downloads.AutoSize = false;
         downloads.Height = 17;
         downloads.AutoEllipsis = true;
@@ -170,6 +171,12 @@ public sealed class ModResultRow : RoundedPanel
 
         Controls.AddRange(new Control[] { avatar, name, downloads, arrow, desc, install });
 
+        foreach (var target in new Control[] { this, avatar, name, downloads, arrow, desc, install })
+        {
+            target.MouseEnter += (_, _) => SetHover(true);
+            target.MouseLeave += (_, _) => RefreshHover();
+        }
+
         if (canExpand)
         {
             foreach (var target in new Control[] { this, avatar, name, downloads, arrow, desc })
@@ -182,6 +189,23 @@ public sealed class ModResultRow : RoundedPanel
         LayoutContents();
         if (!string.IsNullOrWhiteSpace(hit.IconUrl))
             _ = LoadIconAsync(hit.IconUrl);
+    }
+
+    public override void SetHover(bool value)
+    {
+        base.SetHover(value);
+        bool expandedSurface = Hovered;
+        var surface = expandedSurface ? Theme.ColCardHover : Theme.ColCard;
+        if (avatar.SurfaceColor == surface) return;
+
+        avatar.SurfaceColor = surface;
+        avatar.Invalidate();
+        name.BackColor = surface;
+        downloads.BackColor = surface;
+        arrow.BackColor = surface;
+        desc.BackColor = surface;
+        install.SurfaceColor = surface;
+        install.Invalidate();
     }
 
     public void SetExpanded(bool value)
@@ -234,8 +258,8 @@ public sealed class ModResultRow : RoundedPanel
         arrow.SetBounds(arrowLeft, (HeaderHeight - 18) / 2, ArrowWidth, 18);
 
         int textWidth = Math.Max(40, arrowLeft - TextLeft - 4);
-        name.SetBounds(TextLeft, 13, textWidth, 20);
-        downloads.SetBounds(TextLeft, 35, textWidth, 17);
+        name.SetBounds(TextLeft, 12, textWidth, 20);
+        downloads.SetBounds(TextLeft, 34, textWidth, 17);
 
         int descWidth = Math.Max(80, w - TextLeft - 16);
         desc.MaximumSize = new Size(descWidth, 0);

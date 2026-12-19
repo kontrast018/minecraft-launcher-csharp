@@ -163,7 +163,7 @@ public class MainForm : Form
     {
         int w = sidebar?.ClientSize.Width ?? 0;
         int h = sidebar?.ClientSize.Height ?? 0;
-        return new Rectangle(0, 236, w, Math.Max(0, h - 236 - 112));
+        return new Rectangle(0, 236, w, Math.Max(0, h - 236 - 124));
     }
 
     HolidayBadge CreateHolidayBadge(bool compact, Color surface)
@@ -185,6 +185,12 @@ public class MainForm : Form
         if (holidayBadge == null || topBar == null) return;
         holidayBadge.Left = Math.Max(8, topBar.ClientSize.Width - holidayBadge.Width - 14);
         holidayBadge.Top = Math.Max(0, (topBar.ClientSize.Height - holidayBadge.Height) / 2);
+    }
+
+    void FocusQuickSearch()
+    {
+        ShowPage(pageMods);
+        modsView?.FocusSearch();
     }
 
     void SetupSnowfall()
@@ -210,6 +216,12 @@ public class MainForm : Form
             Width = 84,
             BackColor = Theme.ColRail,
             AutoScroll = true,
+        };
+        serverRail.Paint += (_, e) =>
+        {
+            using var pen = new Pen(Theme.Blend(Theme.ColBorder, Theme.ColRail, 0.72f));
+            e.Graphics.DrawLine(pen, serverRail.ClientSize.Width - 1, 0,
+                serverRail.ClientSize.Width - 1, serverRail.ClientSize.Height);
         };
 
         railLogo = new RoundedButton
@@ -243,56 +255,67 @@ public class MainForm : Form
             BackColor = Theme.ColSidebar,
         };
 
-        brandTitle = Theme.MakeLabel("Minecraft Launcher", Theme.FontSection, Theme.ColText, new Point(14, 14));
+        brandTitle = Theme.MakeLabel("Minecraft Launcher", Theme.FontBrand, Theme.ColText, new Point(14, 11));
         brandTitle.AutoSize = false;
         brandTitle.Width = 184;
-        brandTitle.Height = 22;
+        brandTitle.Height = 26;
         brandTitle.AutoEllipsis = true;
 
         brandVersion = Theme.MakeLabel("v" + Game.LauncherVersion, Theme.FontTiny, Theme.ColMuted, new Point(198, 17));
 
         var searchCard = new RoundedPanel
         {
-            Bounds = new Rectangle(10, 50, 220, 30),
+            Bounds = new Rectangle(10, 50, 220, 32),
             Radius = Theme.InputRadius,
             BackColor = Theme.ColField,
             SurfaceColor = Theme.ColSidebar,
             BorderColor = Theme.ColBorder,
+            HoverColor = Theme.Blend(Theme.ColField, Color.White, 0.05f),
+            HoverBorderColor = Theme.Blend(Theme.ColBorder, Theme.ColBlue, 0.55f),
+            Cursor = Cursors.Hand,
         };
-        searchLabel = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(12, 8));
+        searchLabel = Theme.MakeLabel("", Theme.FontSmall, Theme.ColMuted, new Point(12, 6));
+        searchLabel.BackColor = Color.Transparent;
+        searchLabel.Cursor = Cursors.Hand;
         searchCard.Controls.Add(searchLabel);
+        searchCard.Click += (_, _) => FocusQuickSearch();
+        searchLabel.Click += (_, _) => FocusQuickSearch();
+        searchLabel.MouseEnter += (_, _) => searchCard.SetHover(true);
+        searchLabel.MouseLeave += (_, _) => searchCard.RefreshHover();
+        tips.SetToolTip(searchCard, Strings.T("nav_mods"));
+        tips.SetToolTip(searchLabel, Strings.T("nav_mods"));
 
-        menuLabel = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(14, 96));
+        menuLabel = Theme.MakeLabel("", Theme.FontCaption, Theme.ColMuted, new Point(14, 96));
 
         navPlay = new NavButton
         {
-            Bounds = new Rectangle(8, 118, 224, 32),
+            Bounds = new Rectangle(8, 116, 224, 34),
             SurfaceColor = Theme.ColSidebar,
-            Font = Theme.FontSmall,
-            Radius = 4,
+            Font = Theme.FontLabel,
+            Radius = 6,
             Active = true,
         };
         navMods = new NavButton
         {
-            Bounds = new Rectangle(8, 154, 224, 32),
+            Bounds = new Rectangle(8, 152, 224, 34),
             SurfaceColor = Theme.ColSidebar,
-            Font = Theme.FontSmall,
-            Radius = 4,
+            Font = Theme.FontLabel,
+            Radius = 6,
         };
         navSettings = new NavButton
         {
-            Bounds = new Rectangle(8, 190, 224, 32),
+            Bounds = new Rectangle(8, 188, 224, 34),
             SurfaceColor = Theme.ColSidebar,
-            Font = Theme.FontSmall,
-            Radius = 4,
+            Font = Theme.FontLabel,
+            Radius = 6,
         };
 
         openFolderBtn = new NavButton
         {
-            Bounds = new Rectangle(8, 0, 224, 32),
+            Bounds = new Rectangle(8, 0, 224, 34),
             SurfaceColor = Theme.ColSidebar,
-            Font = Theme.FontSmall,
-            Radius = 4,
+            Font = Theme.FontLabel,
+            Radius = 6,
         };
         openFolderBtn.Click += (_, _) => OpenFolder();
 
@@ -306,22 +329,29 @@ public class MainForm : Form
             Height = 60,
             BackColor = Theme.ColUserPanel,
         };
+        userPanel.Paint += (_, e) =>
+        {
+            using var pen = new Pen(Theme.Blend(Theme.ColUserPanel, Theme.ColBorder, 0.55f));
+            e.Graphics.DrawLine(pen, 0, 0, userPanel.ClientSize.Width, 0);
+        };
         userAvatar = new AvatarBadge
         {
-            Bounds = new Rectangle(10, 14, 32, 32),
+            Bounds = new Rectangle(10, 13, 34, 34),
             SurfaceColor = Theme.ColUserPanel,
         };
-        userName = Theme.MakeLabel("", Theme.FontSmall, Theme.ColText, new Point(52, 9));
+        userName = Theme.MakeLabel("", Theme.FontSmall, Theme.ColText, new Point(52, 10));
         userName.AutoSize = false;
         userName.Width = 142;
         userName.Height = 18;
         userName.AutoEllipsis = true;
-        userName.Font = new Font(Theme.FontSmall, FontStyle.Bold);
-        userStatus = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(52, 28));
+        userName.Font = Theme.FontLabel;
+        userName.BackColor = Theme.ColUserPanel;
+        userStatus = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(52, 29));
         userStatus.AutoSize = false;
         userStatus.Width = 150;
         userStatus.Height = 16;
         userStatus.AutoEllipsis = true;
+        userStatus.BackColor = Theme.ColUserPanel;
 
         var userGear = Theme.MakeButton("⚙", Theme.ColUserPanel,
                                        new Rectangle(202, 16, 28, 28), Theme.ColUserPanel, 6);
@@ -329,6 +359,7 @@ public class MainForm : Form
         userGear.ForeColor = Theme.ColMuted;
         userGear.HoverColor = Theme.ColCardHover;
         userGear.PressColor = Theme.ColAccentSoft;
+        userGear.BorderColor = Color.Empty;
         userGear.Click += (_, _) => ShowPage(pageSettings);
 
         userPanel.Controls.AddRange(new Control[] { userAvatar, userName, userStatus, userGear });
@@ -339,8 +370,21 @@ public class MainForm : Form
             navPlay, navMods, navSettings, openFolderBtn, userPanel,
         });
         sidebar.Resize += (_, _) => LayoutSidebar();
-        if (HolidayArt.HasStaticArt(Theme.Holiday))
-            sidebar.Paint += (_, e) => HolidayArt.PaintSidebar(e.Graphics, SidebarArtArea(), Theme.Holiday);
+        sidebar.Paint += (_, e) =>
+        {
+            var g = e.Graphics;
+            using (var border = new Pen(Theme.Blend(Theme.ColBorder, Theme.ColSidebar, 0.6f)))
+                g.DrawLine(border, sidebar.ClientSize.Width - 1, 0,
+                    sidebar.ClientSize.Width - 1, sidebar.ClientSize.Height);
+            int sep = openFolderBtn.Top - 9;
+            if (sep > 120)
+            {
+                using var sepPen = new Pen(Theme.Blend(Theme.ColSidebar, Theme.ColBorder, 0.55f));
+                g.DrawLine(sepPen, 14, sep, sidebar.ClientSize.Width - 14, sep);
+            }
+            if (HolidayArt.HasStaticArt(Theme.Holiday))
+                HolidayArt.PaintSidebar(g, SidebarArtArea(), Theme.Holiday);
+        };
     }
 
     RoundedButton MakeRailButton(string text, int top) =>
@@ -363,7 +407,7 @@ public class MainForm : Form
         int h = sidebar.ClientSize.Height;
 
         navPlay.Width = navMods.Width = navSettings.Width = openFolderBtn.Width = w - 16;
-        openFolderBtn.Top = h - 60 - 8 - 32;
+        openFolderBtn.Top = h - 60 - 10 - openFolderBtn.Height;
         sidebar.Invalidate();
     }
 
@@ -371,15 +415,15 @@ public class MainForm : Form
     {
         contentHost = new BufferedPanel { Dock = DockStyle.Fill, BackColor = Theme.ColBg };
 
-        topBar = new BufferedPanel { Dock = DockStyle.Top, Height = 48, BackColor = Theme.ColBg };
+        topBar = new BufferedPanel { Dock = DockStyle.Top, Height = 52, BackColor = Theme.ColBg };
         topBar.Paint += (_, e) =>
         {
-            using var pen = new Pen(Theme.ColBorder);
+            using var pen = new Pen(Theme.Blend(Theme.ColBg, Theme.ColBorder, 0.8f));
             e.Graphics.DrawLine(pen, 0, topBar.Height - 1, topBar.Width, topBar.Height - 1);
         };
 
-        channelTitle = Theme.MakeLabel("", Theme.FontSection, Theme.ColText, new Point(18, 11));
-        channelSubtitle = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(178, 17));
+        channelTitle = Theme.MakeLabel("", Theme.FontSection, Theme.ColText, new Point(18, 15));
+        channelSubtitle = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(178, 21));
         topBar.Controls.AddRange(new Control[] { channelTitle, channelSubtitle });
 
         if (Theme.Holiday != HolidayTheme.None)
@@ -415,29 +459,34 @@ public class MainForm : Form
     void BuildPlayPage()
     {
         // ----- аккаунт -----
-        profileCard = Theme.MakeCard(new Rectangle(28, 96, 600, 124), Theme.ColBg);
+        profileCard = Theme.MakeCard(new Rectangle(16, 16, 600, 124), Theme.ColBg);
         avatar = new AvatarBadge
         {
-            Bounds = new Rectangle(20, 18, 44, 44),
+            Bounds = new Rectangle(20, 18, 46, 46),
             SurfaceColor = Theme.ColCard,
         };
-        accountName = Theme.MakeLabel("", Theme.FontSection, Theme.ColText, new Point(76, 20));
-        accountKind = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(78, 46));
+        accountName = Theme.MakeLabel("", Theme.FontSection, Theme.ColText, new Point(80, 18));
+        accountKind = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(82, 42));
 
         accountsBox = new DropDownButton
         {
-            Bounds = new Rectangle(20, 78, 250, 34),
+            Bounds = new Rectangle(20, 78, 250, 36),
             SurfaceColor = Theme.ColCard,
             FieldColor = Theme.ColField,
         };
-        msLoginBtn = Theme.MakeButton("Microsoft", Theme.ColField,
-                                      new Rectangle(282, 78, 148, 34), Theme.ColCard, 9);
-        msLoginBtn.Font = Theme.FontSmall;
+        msLoginBtn = Theme.MakeButton("Microsoft", Theme.ColBlueDim,
+                                      new Rectangle(282, 78, 148, 36), Theme.ColCard, 8);
+        msLoginBtn.Font = Theme.FontLabel;
+        msLoginBtn.ForeColor = Theme.ColText;
+        msLoginBtn.HoverColor = Theme.Blend(Theme.ColBlueDim, Theme.ColBlue, 0.45f);
+        msLoginBtn.PressColor = Theme.Blend(Theme.ColBlue, Color.Black, 0.12f);
+        msLoginBtn.BorderColor = Theme.Blend(Theme.ColBlue, Theme.ColBlueDim, 0.55f);
         offlineBtn = Theme.MakeButton("", Theme.ColField,
-                                      new Rectangle(442, 78, 112, 34), Theme.ColCard, 9);
-        offlineBtn.Font = Theme.FontSmall;
+                                      new Rectangle(440, 78, 112, 36), Theme.ColCard, 8);
+        offlineBtn.Font = Theme.FontLabel;
+        offlineBtn.ForeColor = Theme.ColText;
         removeAccountBtn = Theme.MakeButton("✕", Theme.ColField,
-                                            new Rectangle(566, 78, 34, 34), Theme.ColCard, 9);
+                                            new Rectangle(562, 78, 36, 36), Theme.ColCard, 8);
         removeAccountBtn.Font = Theme.FontSmall;
         removeAccountBtn.ForeColor = Theme.ColMuted;
         removeAccountBtn.HoverColor = Theme.Blend(Theme.ColRed, Theme.ColCard, 0.55f);
@@ -454,42 +503,44 @@ public class MainForm : Form
         });
 
         // ----- версия и запуск -----
-        versionCard = Theme.MakeCard(new Rectangle(28, 232, 600, 152), Theme.ColBg);
-        versionLabel = Theme.MakeLabel("", Theme.FontSmall, Theme.ColMuted, new Point(20, 16));
+        versionCard = Theme.MakeCard(new Rectangle(16, 152, 600, 152), Theme.ColBg);
+        versionLabel = Theme.MakeLabel("", Theme.FontCaption, Theme.ColMuted, new Point(20, 15));
         versionBox = new DropDownButton
         {
-            Bounds = new Rectangle(20, 40, 240, 34),
+            Bounds = new Rectangle(20, 38, 240, 36),
             SurfaceColor = Theme.ColCard,
             FieldColor = Theme.ColField,
         };
         versionBadge = new PillLabel
         {
             Text = "—",
-            Bounds = new Rectangle(272, 44, 126, 26),
+            Bounds = new Rectangle(272, 43, 126, 26),
             SurfaceColor = Theme.ColCard,
             FillColor = Theme.ColField,
             TextColor = Theme.ColMuted,
         };
-        newBuildBtn = Theme.MakeButton("＋", Theme.ColField, new Rectangle(500, 10, 30, 28), Theme.ColCard, 8);
+        newBuildBtn = Theme.MakeButton("＋", Theme.ColField, new Rectangle(500, 10, 30, 28), Theme.ColCard, 7);
         newBuildBtn.Font = new Font("Segoe UI", 12f, FontStyle.Bold);
         newBuildBtn.Click += (_, _) => NewBuild();
         tips.SetToolTip(newBuildBtn, Strings.T("build_new"));
 
-        deleteBuildBtn = Theme.MakeButton("✕", Theme.ColField, new Rectangle(536, 10, 30, 28), Theme.ColCard, 8);
+        deleteBuildBtn = Theme.MakeButton("✕", Theme.ColField, new Rectangle(536, 10, 30, 28), Theme.ColCard, 7);
         deleteBuildBtn.Font = Theme.FontSmall;
         deleteBuildBtn.ForeColor = Theme.ColMuted;
         deleteBuildBtn.HoverColor = Theme.Blend(Theme.ColRed, Theme.ColCard, 0.55f);
         deleteBuildBtn.PressColor = Theme.ColRed;
         deleteBuildBtn.Click += (_, _) => DeleteBuild();
         tips.SetToolTip(deleteBuildBtn, Strings.T("build_delete"));
-        installBtn = Theme.MakeButton("", Theme.ColBlue, new Rectangle(20, 90, 132, 40), Theme.ColCard, 9);
-        memoryLabel = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(168, 100));
+        installBtn = Theme.MakeButton("", Theme.ColBlue, new Rectangle(20, 92, 136, 40), Theme.ColCard, 8);
+        memoryLabel = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(172, 102));
         memoryLabel.AutoSize = false;
         memoryLabel.AutoEllipsis = true;
         memoryLabel.Height = 20;
         memoryLabel.TextAlign = ContentAlignment.MiddleLeft;
-        playBtn = Theme.MakeButton("", Theme.ColGreen, new Rectangle(408, 34, 176, 96), Theme.ColCard, 12);
+        playBtn = Theme.MakeButton("", Theme.ColGreen, new Rectangle(408, 36, 176, 96), Theme.ColCard, 10);
         playBtn.Font = new Font("Segoe UI Semibold", 14f, FontStyle.Bold);
+        playBtn.HoverColor = Theme.Blend(Theme.ColGreen, Color.White, 0.14f);
+        playBtn.PressColor = Theme.Blend(Theme.ColGreen, Color.Black, 0.14f);
 
         installBtn.Click += (_, _) => Install();
         playBtn.Click += (_, _) => Play();
@@ -503,7 +554,7 @@ public class MainForm : Form
         // ----- прогресс и статус -----
         progress = new FlatProgressBar
         {
-            Bounds = new Rectangle(28, 406, 500, 8),
+            Bounds = new Rectangle(16, 326, 500, 8),
             SurfaceColor = Theme.ColBg,
             Visible = false,
         };
@@ -515,17 +566,23 @@ public class MainForm : Form
             TextAlign = ContentAlignment.MiddleRight,
             Font = Theme.FontSmall,
             ForeColor = Theme.ColMuted,
-            BackColor = Color.Transparent,
+            BackColor = Theme.ColBg,
         };
-        statusLabel = Theme.MakeLabel("", Theme.FontSmall, Theme.ColMuted, new Point(28, 422));
+        statusLabel = Theme.MakeLabel("", Theme.FontSmall, Theme.ColMuted, new Point(16, 342));
+        statusLabel.BackColor = Theme.ColBg;
 
         // ----- журнал -----
-        logCard = Theme.MakeCard(new Rectangle(28, 452, 600, 200), Theme.ColBg);
-        logTitle = Theme.MakeLabel("", Theme.FontSmall, Theme.ColMuted, new Point(18, 12));
-        clearLogBtn = Theme.MakeButton("", Theme.ColField, new Rectangle(500, 8, 96, 28), Theme.ColCard, 8);
+        logCard = Theme.MakeCard(new Rectangle(16, 372, 600, 200), Theme.ColBg);
+        logTitle = Theme.MakeLabel("", Theme.FontCaption, Theme.ColMuted, new Point(18, 14));
+        clearLogBtn = Theme.MakeButton("", Theme.ColField, new Rectangle(500, 9, 92, 28), Theme.ColCard, 7);
         clearLogBtn.ForeColor = Theme.ColText;
-        clearLogBtn.Font = Theme.FontSmall;
+        clearLogBtn.Font = Theme.FontTiny;
         clearLogBtn.Click += (_, _) => { logBox.Clear(); statusLabel.Text = ""; };
+        logCard.Paint += (_, e) =>
+        {
+            using var pen = new Pen(Theme.Blend(Theme.ColBorder, Theme.ColCard, 0.55f));
+            e.Graphics.DrawLine(pen, 16, 42, logCard.Width - 16, 42);
+        };
 
         logBox = new TextBox
         {
@@ -568,7 +625,7 @@ public class MainForm : Form
         versionCard.Bounds = new Rectangle(pad, top + 136, cardW, 152);
 
         const int rowY = 78;
-        const int gap = 12;
+        const int gap = 10;
         int delX = cardW - 20 - removeAccountBtn.Width;
         int offX = delX - gap - offlineBtn.Width;
         int msX = offX - gap - msLoginBtn.Width;
@@ -578,18 +635,19 @@ public class MainForm : Form
         removeAccountBtn.Location = new Point(delX, rowY);
 
         playBtn.Left = cardW - 20 - playBtn.Width;
-        playBtn.Top = 34;
+        playBtn.Top = 36;
 
         deleteBuildBtn.Left = cardW - 20 - deleteBuildBtn.Width;
         newBuildBtn.Left = deleteBuildBtn.Left - 6 - newBuildBtn.Width;
 
         versionBox.Width = 210;
         versionBadge.Left = versionBox.Right + 10;
+        versionBadge.Top = 43;
         int badgeRoom = playBtn.Left - 12 - versionBadge.Left;
         versionBadge.Width = Math.Max(0, Math.Min(126, badgeRoom));
         versionBadge.Visible = versionBadge.Width >= 96;
 
-        memoryLabel.SetBounds(168, 100, Math.Max(60, playBtn.Left - 12 - 168), 20);
+        memoryLabel.SetBounds(172, 102, Math.Max(60, playBtn.Left - 12 - 172), 20);
 
         int progressY = top + 310;
         progress.Bounds = new Rectangle(pad, progressY, cardW - 72, 8);
@@ -598,10 +656,10 @@ public class MainForm : Form
 
         int logY = progressY + 46;
         logCard.Bounds = new Rectangle(pad, logY, cardW, Math.Max(120, h - logY - 16));
-        logTitle.Location = new Point(18, 12);
+        logTitle.Location = new Point(18, 14);
         clearLogBtn.Left = logCard.Width - 18 - clearLogBtn.Width;
-        clearLogBtn.Top = 8;
-        logBox.Bounds = new Rectangle(14, 44, logCard.Width - 28, Math.Max(40, logCard.Height - 58));
+        clearLogBtn.Top = 9;
+        logBox.Bounds = new Rectangle(12, 44, logCard.Width - 24, Math.Max(40, logCard.Height - 56));
     }
 
     // ================= тексты =================
@@ -667,6 +725,7 @@ public class MainForm : Form
             channelTitle.Text = "# " + Strings.T("nav_play");
             channelSubtitle.Text = Strings.T("play_subtitle");
         }
+        channelSubtitle.Location = new Point(channelTitle.Right + 14, 21);
     }
 
     void OnSettingsSaved()
