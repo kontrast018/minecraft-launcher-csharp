@@ -17,7 +17,6 @@ public class Settings
     public int RamMb { get; set; } = 2048;
     public bool Fullscreen { get; set; } = false;
     public string Language { get; set; } = "ru";   // "ru" или "en"
-    public string UiStyle { get; set; } = "classic"; // "classic" или "discord"
     public bool HolidayThemes { get; set; } = true;  // праздничное оформление по дате ПК
     public string JavaPath { get; set; } = "";     // пусто = автоустановка Java
     public string MicrosoftClientId { get; set; } = ""; // пусто = встроенный публичный client ID

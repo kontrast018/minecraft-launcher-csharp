@@ -13,8 +13,8 @@ data are stored next to the `.exe`.
   (letters, digits, `_`).
 - Account switcher and account removal on the profile card.
 - **Multiple builds**: each build has its own game version, loader, and folder
-  for worlds and mods. Builds are switched on the left rail (Discord mode) or
-  on the build card; the `＋` button creates a new one.
+  for worlds and mods. Builds are switched on the left rail or on the build
+  card; the `＋` button creates a new one.
 - **Mod loaders**: Vanilla, Fabric, Quilt, Forge and NeoForge. Fabric and Quilt
   are installed directly from metadata, Forge and NeoForge through the official
   installer; the required Java is downloaded automatically.
@@ -25,13 +25,12 @@ data are stored next to the `.exe`.
 - Automatic installation of the required Java version (Temurin JRE via Adoptium).
 - Real installation progress in percent, a log, and the **Open folder** button.
 - Fullscreen mode, memory allocation, and game language in settings.
-- **Two interfaces** to choose from: classic dark and Discord style. They are
-  switched in settings and applied after saving.
+- **Discord-style dark interface** with a server rail, channels, and a compact
+  top bar.
 - **Holiday themes** based on the PC date: New Year, Valentine's Day, Orthodox
-  Easter and Halloween change the palette and add festive artwork while keeping
-  the selected interface. The New Year theme has animated snow falling behind
-  the interface; the other holidays use festive drawn artwork. Can be turned
-  off in settings.
+  Easter and Halloween change the palette and add festive artwork. The New Year
+  theme has animated snow falling behind the interface; the other holidays use
+  festive drawn artwork. Can be turned off in settings.
 
 ## Microsoft sign-in
 
@@ -54,8 +53,7 @@ minecraft/            shared game versions, libraries, assets
 instances/<id>/       worlds, mods and settings of an individual build
 ```
 
-- `launcher_data/settings.json` — memory, language, interface, holiday themes,
-  Java path.
+- `launcher_data/settings.json` — memory, language, holiday themes, Java path.
 - `launcher_data/accounts.json` — accounts and encrypted Microsoft tokens.
 - `launcher_data/builds.json` — the list of builds and the selected build.
 - `launcher_data/runtime/` — automatically downloaded Java.
@@ -67,16 +65,15 @@ instances/<id>/       worlds, mods and settings of an individual build
 
 ## Interface
 
-- Sidebar with **Play**, **Mods** and **Settings** sections.
+- Discord-style layout: a server rail with builds, a channel list with
+  **Play**, **Mods** and **Settings**, a top bar, and a user panel.
 - Account card with an avatar and a switcher.
 - Build card with a selector, an **Installed / Not installed** badge, and a
   large **Play** button.
 - Dark theme, including the window title bar and scrollbars (where Windows
   supports it).
-- **Discord** mode: a server rail with builds, a channel list, a top bar, and a
-  user panel; enabled in settings.
 - The window is resizable (minimum 900×660); settings apply without a restart,
-  and switching the interface applies immediately after saving.
+  and toggling holiday themes reopens the window.
 
 ## Builds and mods
 
@@ -127,8 +124,8 @@ Ready-to-use builds are attached to
 ## Status
 
 The code builds (`dotnet build -c Release`) with no warnings and runs: all
-pages, both interfaces, builds, searching and installing mods via Modrinth
-together with dependencies, installing Fabric/Forge/NeoForge, adding,
+pages, the Discord-style interface, builds, searching and installing mods via
+Modrinth together with dependencies, installing Fabric/Forge/NeoForge, adding,
 switching and removing accounts, resizing the window, and all holiday themes
 (date windows, palettes, festive artwork and New Year snowfall animation) have
 been verified. If an unhandled error occurs, a `crash.log` is created next to

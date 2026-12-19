@@ -7,7 +7,7 @@ public class ModsView : Panel
 {
     BuildInfo build;
 
-    readonly Label title, subtitle, resultsTitle, installedTitle, status;
+    readonly Label resultsTitle, installedTitle, status;
     readonly FieldPanel searchField;
     readonly TextBox searchBox;
     readonly RoundedButton searchBtn;
@@ -23,11 +23,6 @@ public class ModsView : Panel
         DoubleBuffered = true;
         BackColor = Theme.ColBg;
         Font = Theme.FontBody;
-
-        title = Theme.MakeLabel("", Theme.FontTitle, Theme.ColText, new Point(28, 22));
-        subtitle = Theme.MakeLabel("", Theme.FontSmall, Theme.ColMuted, new Point(30, 60));
-        title.Visible = !Theme.IsDiscord;
-        subtitle.Visible = !Theme.IsDiscord;
 
         searchField = new FieldPanel { SurfaceColor = Theme.ColBg };
         searchBox = searchField.Box;
@@ -58,7 +53,7 @@ public class ModsView : Panel
 
         Controls.AddRange(new Control[]
         {
-            title, subtitle, searchField, searchBtn, resultsCard, installedCard, status,
+            searchField, searchBtn, resultsCard, installedCard, status,
         });
 
         Resize += (_, _) => LayoutMods();
@@ -82,18 +77,15 @@ public class ModsView : Panel
 
     public void ApplyTexts()
     {
-        title.Text = Strings.T("mods_title");
         searchBtn.Text = Strings.T("mods_find");
         resultsTitle.Text = Strings.T("mods_results");
         installedTitle.Text = Strings.T("mods_installed");
-        UpdateSubtitle();
         RefreshInstalledMods();
     }
 
     public void SetBuild(BuildInfo value)
     {
         build = value;
-        UpdateSubtitle();
         ClearResults();
         RefreshInstalledMods();
 
@@ -117,26 +109,14 @@ public class ModsView : Panel
         searchBox.Enabled = supports && !value;
     }
 
-    void UpdateSubtitle()
-    {
-        subtitle.Text = build == null ? "" : build.FolderDisplay;
-    }
-
     void LayoutMods()
     {
         int w = ClientSize.Width;
         int h = ClientSize.Height;
         if (w < 400 || h < 320) return;
 
-        bool discord = Theme.IsDiscord;
-        int pad = discord ? 16 : 28;
-        int top = discord ? 16 : 96;
-
-        if (!discord)
-        {
-            title.Location = new Point(pad, 22);
-            subtitle.Location = new Point(pad + 2, 60);
-        }
+        const int pad = 16;
+        const int top = 16;
 
         int searchW = Math.Max(160, w - pad * 2 - 116);
         searchField.SetBounds(pad, top, searchW, 36);

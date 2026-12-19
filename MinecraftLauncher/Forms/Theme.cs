@@ -5,18 +5,10 @@ using MinecraftLauncher.Core;
 
 namespace MinecraftLauncher.Forms;
 
-public enum UiStyle
-{
-    Classic,
-    Discord,
-}
-
 /// <summary>Палитра, шрифты, фабрики контролов и лёгкие кастомные контролы в одном стиле.</summary>
 public static class Theme
 {
-    public static UiStyle Style { get; private set; } = UiStyle.Classic;
     public static HolidayTheme Holiday { get; private set; } = HolidayTheme.None;
-    public static bool IsDiscord => Style == UiStyle.Discord;
 
     // ----- палитра (заполняется в ApplyStyle) -----
     public static Color ColBg;
@@ -52,61 +44,33 @@ public static class Theme
     public static Font FontButton;
     public static Font FontMono;
 
-    static Theme() => ApplyStyle(UiStyle.Classic);
+    static Theme() => ApplyStyle();
 
-    public static void ApplyStyle(UiStyle style, HolidayTheme? holiday = null)
+    public static void ApplyStyle(HolidayTheme? holiday = null)
     {
-        Style = style;
         Holiday = holiday ?? HolidayCalendar.ForDate(DateTime.Now);
 
-        if (style == UiStyle.Discord)
-        {
-            ColBg = Color.FromArgb(49, 51, 56);       // #313338
-            ColSidebar = Color.FromArgb(43, 45, 49);  // #2b2d31
-            ColCard = Color.FromArgb(43, 45, 49);
-            ColCardHover = Color.FromArgb(53, 55, 60);
-            ColField = Color.FromArgb(30, 31, 34);    // #1e1f22
-            ColBorder = Color.FromArgb(63, 65, 71);
-            ColTrack = Color.FromArgb(78, 80, 88);
-            ColLog = Color.FromArgb(30, 31, 34);
-            ColText = Color.FromArgb(242, 243, 245);
-            ColMuted = Color.FromArgb(181, 186, 193);
-            ColGreen = Color.FromArgb(35, 165, 90);
-            ColGreenDim = Color.FromArgb(31, 61, 44);
-            ColBlue = Color.FromArgb(88, 101, 242);   // #5865f2
-            ColBlueDim = Color.FromArgb(61, 66, 112);
-            ColAccentSoft = Color.FromArgb(64, 66, 73);
-            ColRed = Color.FromArgb(218, 55, 60);
-            ColRail = Color.FromArgb(30, 31, 34);
-            ColUserPanel = Color.FromArgb(35, 36, 40);
-            ColChannelActive = Color.FromArgb(64, 66, 73);
-            CardRadius = 8;
-            InputRadius = 4;
-        }
-        else
-        {
-            ColBg = Color.FromArgb(15, 18, 24);
-            ColSidebar = Color.FromArgb(21, 26, 35);
-            ColCard = Color.FromArgb(27, 34, 48);
-            ColCardHover = Color.FromArgb(34, 43, 60);
-            ColField = Color.FromArgb(33, 41, 56);
-            ColBorder = Color.FromArgb(43, 54, 72);
-            ColTrack = Color.FromArgb(36, 45, 61);
-            ColLog = Color.FromArgb(10, 13, 18);
-            ColText = Color.FromArgb(237, 241, 247);
-            ColMuted = Color.FromArgb(139, 149, 167);
-            ColGreen = Color.FromArgb(63, 185, 80);
-            ColGreenDim = Color.FromArgb(28, 52, 36);
-            ColBlue = Color.FromArgb(79, 140, 255);
-            ColBlueDim = Color.FromArgb(28, 42, 70);
-            ColAccentSoft = Color.FromArgb(31, 46, 74);
-            ColRed = Color.FromArgb(248, 81, 73);
-            ColRail = ColSidebar;
-            ColUserPanel = ColSidebar;
-            ColChannelActive = ColAccentSoft;
-            CardRadius = 12;
-            InputRadius = 9;
-        }
+        ColBg = Color.FromArgb(49, 51, 56);       // #313338
+        ColSidebar = Color.FromArgb(43, 45, 49);  // #2b2d31
+        ColCard = Color.FromArgb(43, 45, 49);
+        ColCardHover = Color.FromArgb(53, 55, 60);
+        ColField = Color.FromArgb(30, 31, 34);    // #1e1f22
+        ColBorder = Color.FromArgb(63, 65, 71);
+        ColTrack = Color.FromArgb(78, 80, 88);
+        ColLog = Color.FromArgb(30, 31, 34);
+        ColText = Color.FromArgb(242, 243, 245);
+        ColMuted = Color.FromArgb(181, 186, 193);
+        ColGreen = Color.FromArgb(35, 165, 90);
+        ColGreenDim = Color.FromArgb(31, 61, 44);
+        ColBlue = Color.FromArgb(88, 101, 242);   // #5865f2
+        ColBlueDim = Color.FromArgb(61, 66, 112);
+        ColAccentSoft = Color.FromArgb(64, 66, 73);
+        ColRed = Color.FromArgb(218, 55, 60);
+        ColRail = Color.FromArgb(30, 31, 34);
+        ColUserPanel = Color.FromArgb(35, 36, 40);
+        ColChannelActive = Color.FromArgb(64, 66, 73);
+        CardRadius = 8;
+        InputRadius = 4;
 
         if (Holiday != HolidayTheme.None)
             ApplyHolidayPalette(Holiday);
@@ -223,7 +187,7 @@ public static class Theme
         new()
         {
             Bounds = bounds,
-            Radius = IsDiscord ? Math.Min(radius, CardRadius) : radius,
+            Radius = Math.Min(radius, CardRadius),
             BackColor = ColCard,
             SurfaceColor = surface,
             BorderColor = ColBorder,
@@ -236,7 +200,7 @@ public static class Theme
         {
             Text = text,
             Bounds = bounds,
-            Radius = IsDiscord ? Math.Min(radius, 8) : radius,
+            Radius = Math.Min(radius, 8),
             BackColor = back,
             SurfaceColor = surface,
             ForeColor = Color.White,
@@ -422,24 +386,16 @@ public class NavButton : Control
 
         if (Active)
         {
-            using var brush = new SolidBrush(Theme.IsDiscord ? Theme.ColChannelActive : Theme.ColAccentSoft);
+            using var brush = new SolidBrush(Theme.ColChannelActive);
             g.FillPath(brush, path);
         }
         else if (hover)
         {
-            using var brush = new SolidBrush(Theme.IsDiscord ? Theme.ColCardHover : Theme.ColCard);
+            using var brush = new SolidBrush(Theme.ColCardHover);
             g.FillPath(brush, path);
         }
 
-        if (Active && !Theme.IsDiscord)
-        {
-            var bar = new Rectangle(7, 13, 3, Height - 26);
-            using var barPath = Theme.RoundRect(bar, 2);
-            using var barBrush = new SolidBrush(Theme.ColBlue);
-            g.FillPath(barBrush, barPath);
-        }
-
-        int left = Theme.IsDiscord ? 10 : 22;
+        int left = 10;
         var textRect = new Rectangle(left, 0, Width - left - 10, Height);
         TextRenderer.DrawText(g, Text, Font, textRect,
             Active ? Theme.ColText : Theme.ColMuted,

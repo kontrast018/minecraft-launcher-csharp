@@ -11,14 +11,12 @@ public class SettingsView : Panel
 
     readonly Settings settings;
 
-    readonly Label title, subtitle, ramLabel, langLabel, javaLabel, javaHint, hint;
-    readonly Label styleLabel, styleHint;
+    readonly Label ramLabel, langLabel, javaLabel, javaHint, hint;
     readonly Label clientLabel, clientHint;
     readonly Label holidayInfo;
     readonly FlatSlider ramBar;
     readonly FlatCheckBox fullscreenBox, holidayBox;
     readonly DropDownButton langBox;
-    readonly DropDownButton styleBox;
     readonly FieldPanel javaField;
     readonly TextBox javaBox;
     readonly FieldPanel clientField;
@@ -33,10 +31,7 @@ public class SettingsView : Panel
         BackColor = Theme.ColBg;
         Font = Theme.FontBody;
 
-        title = Theme.MakeLabel("", Theme.FontTitle, Theme.ColText, new Point(28, 24));
-        subtitle = Theme.MakeLabel("", Theme.FontSmall, Theme.ColMuted, new Point(30, 66));
-
-        card = Theme.MakeCard(new Rectangle(28, Theme.IsDiscord ? 16 : 100, 640, 462), Theme.ColBg);
+        card = Theme.MakeCard(new Rectangle(28, 16, 640, 446), Theme.ColBg);
 
         ramLabel = Theme.MakeLabel("", Theme.FontSmall, Theme.ColText, new Point(20, 22));
         ramBar = new FlatSlider
@@ -58,63 +53,47 @@ public class SettingsView : Panel
             Checked = settings.Fullscreen,
         };
 
-        langLabel = Theme.MakeLabel("", Theme.FontSmall, Theme.ColText, new Point(20, 140));
+        langLabel = Theme.MakeLabel("", Theme.FontSmall, Theme.ColText, new Point(20, 136));
         langBox = new DropDownButton
         {
-            Bounds = new Rectangle(20, 164, 224, 34),
+            Bounds = new Rectangle(20, 160, 224, 34),
             SurfaceColor = Theme.ColCard,
             FieldColor = Theme.ColField,
         };
 
-        styleLabel = Theme.MakeLabel("", Theme.FontSmall, Theme.ColText, new Point(254, 140));
-        styleBox = new DropDownButton
-        {
-            Bounds = new Rectangle(254, 164, 224, 34),
-            SurfaceColor = Theme.ColCard,
-            FieldColor = Theme.ColField,
-        };
-        styleHint = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(20, 202));
-
-        javaLabel = Theme.MakeLabel("", Theme.FontSmall, Theme.ColText, new Point(20, 232));
-        javaField = new FieldPanel { Bounds = new Rectangle(20, 256, 560, 34), SurfaceColor = Theme.ColCard };
+        javaLabel = Theme.MakeLabel("", Theme.FontSmall, Theme.ColText, new Point(20, 206));
+        javaField = new FieldPanel { Bounds = new Rectangle(20, 230, 560, 34), SurfaceColor = Theme.ColCard };
         javaBox = javaField.Box;
         javaBox.Text = settings.JavaPath;
-        javaHint = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(20, 294));
+        javaHint = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(20, 268));
 
-        clientLabel = Theme.MakeLabel("", Theme.FontSmall, Theme.ColText, new Point(20, 326));
-        clientField = new FieldPanel { Bounds = new Rectangle(20, 350, 560, 34), SurfaceColor = Theme.ColCard };
+        clientLabel = Theme.MakeLabel("", Theme.FontSmall, Theme.ColText, new Point(20, 296));
+        clientField = new FieldPanel { Bounds = new Rectangle(20, 320, 560, 34), SurfaceColor = Theme.ColCard };
         clientBox = clientField.Box;
         clientBox.Text = settings.MicrosoftClientId;
-        clientHint = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(20, 388));
+        clientHint = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(20, 358));
 
         holidayBox = new FlatCheckBox
         {
-            Bounds = new Rectangle(20, 408, 360, 24),
+            Bounds = new Rectangle(20, 384, 360, 24),
             SurfaceColor = Theme.ColCard,
             Checked = settings.HolidayThemes,
         };
-        holidayInfo = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(20, 438));
+        holidayInfo = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(20, 414));
 
-        saveBtn = Theme.MakeButton("", Theme.IsDiscord ? Theme.ColBlue : Theme.ColGreen,
-                                   new Rectangle(28, 562, 150, 44), Theme.ColBg);
+        saveBtn = Theme.MakeButton("", Theme.ColBlue,
+                                   new Rectangle(28, 482, 150, 44), Theme.ColBg);
         saveBtn.Click += (_, _) => Save();
-        hint = Theme.MakeLabel("", Theme.FontSmall, Theme.ColGreen, new Point(194, 553));
+        hint = Theme.MakeLabel("", Theme.FontSmall, Theme.ColGreen, new Point(194, 473));
 
         card.Controls.AddRange(new Control[]
         {
             ramLabel, ramBar, fullscreenBox, langLabel, langBox,
-            styleLabel, styleBox, styleHint,
             javaLabel, javaField, javaHint, clientLabel, clientField, clientHint,
             holidayBox, holidayInfo,
         });
 
-        Controls.AddRange(new Control[] { title, subtitle, card, saveBtn, hint });
-
-        if (Theme.IsDiscord)
-        {
-            title.Visible = false;
-            subtitle.Visible = false;
-        }
+        Controls.AddRange(new Control[] { card, saveBtn, hint });
 
         Resize += (_, _) => LayoutControls();
         ApplyTexts();
@@ -123,12 +102,8 @@ public class SettingsView : Panel
 
     public void ApplyTexts()
     {
-        title.Text = Strings.T("settings_title");
-        subtitle.Text = Strings.T("settings_subtitle");
         fullscreenBox.Text = Strings.T("fullscreen");
         langLabel.Text = Strings.T("language");
-        styleLabel.Text = Strings.T("ui_style");
-        styleHint.Text = Strings.T("ui_hint");
         javaLabel.Text = Strings.T("java_path");
         javaHint.Text = Strings.T("java_hint");
         clientLabel.Text = Strings.T("ms_client_id");
@@ -145,9 +120,6 @@ public class SettingsView : Panel
         langBox.SetItems(names);
         int index = names.IndexOf(Strings.LangNames.GetValueOrDefault(settings.Language));
         if (index >= 0) langBox.SelectedIndex = index;
-
-        styleBox.SetItems(new[] { Strings.T("ui_classic"), Strings.T("ui_discord") });
-        styleBox.SelectedIndex = settings.UiStyle == "discord" ? 1 : 0;
     }
 
     void UpdateRamLabel() => ramLabel.Text = Strings.T("ram", ramBar.Value * RamStepMb);
@@ -163,9 +135,6 @@ public class SettingsView : Panel
 
         int colW = Math.Max(120, (inner - 10) / 2);
         langBox.Width = colW;
-        styleBox.Left = 20 + colW + 10;
-        styleBox.Width = colW;
-        styleLabel.Left = styleBox.Left;
 
         saveBtn.Top = card.Bottom + 20;
         hint.Location = new Point(saveBtn.Right + 16, saveBtn.Top + 14);
@@ -182,8 +151,6 @@ public class SettingsView : Panel
         var name = langBox.SelectedItem?.ToString();
         var key = Strings.LangNames.FirstOrDefault(kv => kv.Value == name).Key;
         if (key != null) settings.Language = key;
-
-        settings.UiStyle = styleBox.SelectedIndex == 1 ? "discord" : "classic";
 
         settings.Save();
 

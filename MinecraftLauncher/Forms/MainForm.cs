@@ -32,7 +32,6 @@ public class MainForm : Form
     readonly List<RoundedButton> buildButtons = new();
     bool switchingBuild;
 
-    readonly string appliedStyle;
     readonly bool appliedHolidayEnabled;
     readonly HolidayTheme appliedHoliday;
     readonly System.Windows.Forms.Timer holidayTimer = new() { Interval = 60_000 };
@@ -40,7 +39,6 @@ public class MainForm : Form
     public bool RestartRequested { get; private set; }
 
     // ----- страница «Играть» -----
-    Label playTitle, playSubtitle;
     RoundedPanel profileCard, versionCard, logCard;
     Label accountName, accountKind, versionLabel, memoryLabel, logTitle, statusLabel, percentLabel;
     AvatarBadge avatar;
@@ -59,10 +57,9 @@ public class MainForm : Form
 
     public MainForm(DateTime today)
     {
-        appliedStyle = settings.UiStyle == "discord" ? "discord" : "classic";
         appliedHolidayEnabled = settings.HolidayThemes;
         appliedHoliday = appliedHolidayEnabled ? HolidayCalendar.ForDate(today) : HolidayTheme.None;
-        Theme.ApplyStyle(appliedStyle == "discord" ? UiStyle.Discord : UiStyle.Classic, appliedHoliday);
+        Theme.ApplyStyle(appliedHoliday);
         Strings.Lang = settings.Language;
         if (accounts.Accounts.Count == 0)
         {
@@ -162,73 +159,11 @@ public class MainForm : Form
 
     // ================= построение =================
 
-    void BuildSidebar()
-    {
-        if (Theme.IsDiscord)
-        {
-            BuildDiscordSidebar();
-            return;
-        }
-
-        sidebar = new BufferedPanel
-        {
-            Dock = DockStyle.Left,
-            Width = 224,
-            BackColor = Theme.ColSidebar,
-        };
-
-        var accent = new Panel { Bounds = new Rectangle(22, 26, 30, 4), BackColor = Theme.ColGreen };
-
-        brandTitle = Theme.MakeLabel("Minecraft\nLauncher", Theme.FontBrand, Theme.ColText, new Point(20, 38));
-        brandTitle.AutoSize = true;
-
-        menuLabel = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(24, 124));
-
-        navPlay = new NavButton
-        {
-            Bounds = new Rectangle(16, 148, sidebar.Width - 32, 46),
-            SurfaceColor = Theme.ColSidebar,
-            Active = true,
-        };
-        navMods = new NavButton
-        {
-            Bounds = new Rectangle(16, 200, sidebar.Width - 32, 46),
-            SurfaceColor = Theme.ColSidebar,
-        };
-        navSettings = new NavButton
-        {
-            Bounds = new Rectangle(16, 252, sidebar.Width - 32, 46),
-            SurfaceColor = Theme.ColSidebar,
-        };
-
-        openFolderBtn = Theme.MakeButton("", Theme.ColCard, new Rectangle(16, 0, sidebar.Width - 32, 40),
-                                        Theme.ColSidebar, 10);
-        openFolderBtn.ForeColor = Theme.ColText;
-        openFolderBtn.Font = Theme.FontSmall;
-
-        brandVersion = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(22, 0));
-
-        navPlay.Click += (_, _) => ShowPage(pagePlay);
-        navMods.Click += (_, _) => ShowPage(pageMods);
-        navSettings.Click += (_, _) => ShowPage(pageSettings);
-        openFolderBtn.Click += (_, _) => OpenFolder();
-
-        sidebar.Controls.AddRange(new Control[]
-        {
-            accent, brandTitle, menuLabel, navPlay, navMods, navSettings, openFolderBtn, brandVersion,
-        });
-        sidebar.Resize += (_, _) => LayoutSidebar();
-        if (HolidayArt.HasStaticArt(Theme.Holiday))
-            sidebar.Paint += (_, e) => HolidayArt.PaintSidebar(e.Graphics, SidebarArtArea(), Theme.Holiday);
-    }
-
     Rectangle SidebarArtArea()
     {
         int w = sidebar?.ClientSize.Width ?? 0;
         int h = sidebar?.ClientSize.Height ?? 0;
-        if (Theme.IsDiscord)
-            return new Rectangle(0, 236, w, Math.Max(0, h - 236 - 112));
-        return new Rectangle(0, 316, w, Math.Max(0, h - 316 - 124));
+        return new Rectangle(0, 236, w, Math.Max(0, h - 236 - 112));
     }
 
     HolidayBadge CreateHolidayBadge(bool compact, Color surface)
@@ -247,19 +182,9 @@ public class MainForm : Form
 
     void LayoutHolidayBadge()
     {
-        if (holidayBadge == null) return;
-
-        if (Theme.IsDiscord)
-        {
-            if (topBar == null) return;
-            holidayBadge.Left = Math.Max(8, topBar.ClientSize.Width - holidayBadge.Width - 14);
-            holidayBadge.Top = Math.Max(0, (topBar.ClientSize.Height - holidayBadge.Height) / 2);
-        }
-        else if (pagePlay != null)
-        {
-            holidayBadge.Left = Math.Max(28, pagePlay.ClientSize.Width - 28 - holidayBadge.Width);
-            holidayBadge.Top = 24;
-        }
+        if (holidayBadge == null || topBar == null) return;
+        holidayBadge.Left = Math.Max(8, topBar.ClientSize.Width - holidayBadge.Width - 14);
+        holidayBadge.Top = Math.Max(0, (topBar.ClientSize.Height - holidayBadge.Height) / 2);
     }
 
     void SetupSnowfall()
@@ -271,15 +196,12 @@ public class MainForm : Form
         snowfall.Attach(pagePlay);
         snowfall.Attach(modsView);
         snowfall.Attach(settingsView);
-        if (Theme.IsDiscord)
-        {
-            snowfall.Attach(serverRail);
-            snowfall.Attach(topBar);
-            snowfall.Attach(userPanel);
-        }
+        snowfall.Attach(serverRail);
+        snowfall.Attach(topBar);
+        snowfall.Attach(userPanel);
     }
 
-    void BuildDiscordSidebar()
+    void BuildSidebar()
     {
         // Узкая рейка серверов слева, как в Discord.
         serverRail = new BufferedPanel
@@ -440,17 +362,8 @@ public class MainForm : Form
         int w = sidebar.ClientSize.Width;
         int h = sidebar.ClientSize.Height;
 
-        if (Theme.IsDiscord)
-        {
-            navPlay.Width = navMods.Width = navSettings.Width = openFolderBtn.Width = w - 16;
-            openFolderBtn.Top = h - 60 - 8 - 32;
-            sidebar.Invalidate();
-            return;
-        }
-
-        navPlay.Width = navMods.Width = navSettings.Width = openFolderBtn.Width = w - 32;
-        openFolderBtn.Top = h - 96;
-        brandVersion.Location = new Point(22, h - 42);
+        navPlay.Width = navMods.Width = navSettings.Width = openFolderBtn.Width = w - 16;
+        openFolderBtn.Top = h - 60 - 8 - 32;
         sidebar.Invalidate();
     }
 
@@ -458,25 +371,22 @@ public class MainForm : Form
     {
         contentHost = new BufferedPanel { Dock = DockStyle.Fill, BackColor = Theme.ColBg };
 
-        if (Theme.IsDiscord)
+        topBar = new BufferedPanel { Dock = DockStyle.Top, Height = 48, BackColor = Theme.ColBg };
+        topBar.Paint += (_, e) =>
         {
-            topBar = new BufferedPanel { Dock = DockStyle.Top, Height = 48, BackColor = Theme.ColBg };
-            topBar.Paint += (_, e) =>
-            {
-                using var pen = new Pen(Theme.ColBorder);
-                e.Graphics.DrawLine(pen, 0, topBar.Height - 1, topBar.Width, topBar.Height - 1);
-            };
+            using var pen = new Pen(Theme.ColBorder);
+            e.Graphics.DrawLine(pen, 0, topBar.Height - 1, topBar.Width, topBar.Height - 1);
+        };
 
-            channelTitle = Theme.MakeLabel("", Theme.FontSection, Theme.ColText, new Point(18, 11));
-            channelSubtitle = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(178, 17));
-            topBar.Controls.AddRange(new Control[] { channelTitle, channelSubtitle });
+        channelTitle = Theme.MakeLabel("", Theme.FontSection, Theme.ColText, new Point(18, 11));
+        channelSubtitle = Theme.MakeLabel("", Theme.FontTiny, Theme.ColMuted, new Point(178, 17));
+        topBar.Controls.AddRange(new Control[] { channelTitle, channelSubtitle });
 
-            if (Theme.Holiday != HolidayTheme.None)
-            {
-                holidayBadge = CreateHolidayBadge(true, Theme.ColBg);
-                topBar.Controls.Add(holidayBadge);
-                topBar.Resize += (_, _) => LayoutHolidayBadge();
-            }
+        if (Theme.Holiday != HolidayTheme.None)
+        {
+            holidayBadge = CreateHolidayBadge(true, Theme.ColBg);
+            topBar.Controls.Add(holidayBadge);
+            topBar.Resize += (_, _) => LayoutHolidayBadge();
         }
 
         pageHost = new BufferedPanel { Dock = DockStyle.Fill, BackColor = Theme.ColBg };
@@ -504,11 +414,6 @@ public class MainForm : Form
 
     void BuildPlayPage()
     {
-        playTitle = Theme.MakeLabel("", Theme.FontTitle, Theme.ColText, new Point(28, 22));
-        playSubtitle = Theme.MakeLabel("", Theme.FontSmall, Theme.ColMuted, new Point(30, 60));
-        playTitle.Visible = !Theme.IsDiscord;
-        playSubtitle.Visible = !Theme.IsDiscord;
-
         // ----- аккаунт -----
         profileCard = Theme.MakeCard(new Rectangle(28, 96, 600, 124), Theme.ColBg);
         avatar = new AvatarBadge
@@ -637,18 +542,12 @@ public class MainForm : Form
 
         pagePlay.Controls.AddRange(new Control[]
         {
-            playTitle, playSubtitle, profileCard, versionCard,
+            profileCard, versionCard,
             progress, percentLabel, statusLabel, logCard,
         });
         if (HolidayArt.HasStaticArt(Theme.Holiday))
             profileCard.Paint += (_, e) =>
                 HolidayArt.PaintProfileMotif(e.Graphics, profileCard.ClientRectangle, Theme.Holiday);
-
-        if (Theme.Holiday != HolidayTheme.None && !Theme.IsDiscord)
-        {
-            holidayBadge = CreateHolidayBadge(false, Theme.ColBg);
-            pagePlay.Controls.Add(holidayBadge);
-        }
 
         pagePlay.Resize += (_, _) => LayoutPlay();
     }
@@ -661,19 +560,10 @@ public class MainForm : Form
         int h = pagePlay.ClientSize.Height;
         if (w < 400 || h < 320) return;
 
-        bool discord = Theme.IsDiscord;
-        int pad = discord ? 16 : 28;
+        const int pad = 16;
         int cardW = w - pad * 2;
 
-        playTitle.Visible = !discord;
-        playSubtitle.Visible = !discord;
-        if (!discord)
-        {
-            playTitle.Location = new Point(pad, 22);
-            playSubtitle.Location = new Point(pad + 2, 60);
-        }
-
-        int top = discord ? 16 : 96;
+        int top = 16;
         profileCard.Bounds = new Rectangle(pad, top, cardW, 124);
         versionCard.Bounds = new Rectangle(pad, top + 136, cardW, 152);
 
@@ -693,7 +583,7 @@ public class MainForm : Form
         deleteBuildBtn.Left = cardW - 20 - deleteBuildBtn.Width;
         newBuildBtn.Left = deleteBuildBtn.Left - 6 - newBuildBtn.Width;
 
-        versionBox.Width = discord ? 210 : 260;
+        versionBox.Width = 210;
         versionBadge.Left = versionBox.Right + 10;
         int badgeRoom = playBtn.Left - 12 - versionBadge.Left;
         versionBadge.Width = Math.Max(0, Math.Min(126, badgeRoom));
@@ -701,23 +591,17 @@ public class MainForm : Form
 
         memoryLabel.SetBounds(168, 100, Math.Max(60, playBtn.Left - 12 - 168), 20);
 
-        int progressY = discord ? top + 310 : 406;
+        int progressY = top + 310;
         progress.Bounds = new Rectangle(pad, progressY, cardW - 72, 8);
         percentLabel.Location = new Point(pad + cardW - 64, progressY - 8);
         statusLabel.Location = new Point(pad, progressY + 16);
 
-        int logY = discord ? progressY + 46 : 452;
-        logCard.Bounds = new Rectangle(pad, logY, cardW, Math.Max(120, h - logY - (discord ? 16 : 24)));
+        int logY = progressY + 46;
+        logCard.Bounds = new Rectangle(pad, logY, cardW, Math.Max(120, h - logY - 16));
         logTitle.Location = new Point(18, 12);
         clearLogBtn.Left = logCard.Width - 18 - clearLogBtn.Width;
         clearLogBtn.Top = 8;
         logBox.Bounds = new Rectangle(14, 44, logCard.Width - 28, Math.Max(40, logCard.Height - 58));
-
-        if (holidayBadge != null && !discord)
-        {
-            holidayBadge.Left = Math.Max(pad, w - pad - holidayBadge.Width);
-            holidayBadge.Top = 24;
-        }
     }
 
     // ================= тексты =================
@@ -727,30 +611,16 @@ public class MainForm : Form
         Text = "Minecraft Launcher";
         brandVersion.Text = "v" + Game.LauncherVersion;
 
-        if (Theme.IsDiscord)
-        {
-            brandTitle.Text = "Minecraft Launcher";
-            menuLabel.Text = Strings.T("channels");
-            navPlay.Text = "#   " + Strings.T("nav_play");
-            navMods.Text = "#   " + Strings.T("nav_mods");
-            navSettings.Text = "#   " + Strings.T("nav_settings");
-            openFolderBtn.Text = "📁   " + Strings.T("open_folder");
-            searchLabel.Text = "⌕  " + Strings.T("search");
-        }
-        else
-        {
-            brandTitle.Text = "Minecraft\nLauncher";
-            menuLabel.Text = Strings.T("menu");
-            navPlay.Text = "▶   " + Strings.T("nav_play");
-            navMods.Text = "▦   " + Strings.T("nav_mods");
-            navSettings.Text = "⚙   " + Strings.T("nav_settings");
-            openFolderBtn.Text = Strings.T("open_folder");
-        }
+        brandTitle.Text = "Minecraft Launcher";
+        menuLabel.Text = Strings.T("channels");
+        navPlay.Text = "#   " + Strings.T("nav_play");
+        navMods.Text = "#   " + Strings.T("nav_mods");
+        navSettings.Text = "#   " + Strings.T("nav_settings");
+        openFolderBtn.Text = "📁   " + Strings.T("open_folder");
+        searchLabel.Text = "⌕  " + Strings.T("search");
 
         UpdateChannelHeader();
 
-        playTitle.Text = Strings.T("nav_play");
-        playSubtitle.Text = Strings.T("play_subtitle");
         msLoginBtn.Text = "Microsoft";
         offlineBtn.Text = Strings.T("account_offline");
         removeAccountBtn.Text = "✕";
@@ -770,7 +640,7 @@ public class MainForm : Form
         settingsView.ApplyTexts();
         if (holidayBadge != null && Theme.Holiday != HolidayTheme.None)
         {
-            holidayBadge.Configure(Theme.Holiday, Theme.IsDiscord,
+            holidayBadge.Configure(Theme.Holiday, true,
                 Strings.T("holiday_" + HolidayCalendar.Key(Theme.Holiday)));
             LayoutHolidayBadge();
         }
@@ -801,7 +671,7 @@ public class MainForm : Form
 
     void OnSettingsSaved()
     {
-        if (settings.UiStyle != appliedStyle || settings.HolidayThemes != appliedHolidayEnabled)
+        if (settings.HolidayThemes != appliedHolidayEnabled)
         {
             RestartRequested = true;
             Close();
