@@ -33,25 +33,6 @@ data are stored next to the `.exe`.
   the interface; the other holidays use festive drawn artwork. Can be turned
   off in settings.
 
-## Holiday themes
-
-The launcher checks the PC's local date at startup and every minute (if the
-holiday changes while the launcher is open, the window restarts with the new
-theme):
-
-| Theme | When it is shown |
-| --- | --- |
-| New Year | December 15 – January 15 inclusive |
-| Valentine's Day | 10 days before February 14 through 5 days after |
-| Orthodox Easter | 10 days before Orthodox Easter through 5 days after |
-| Halloween | 10 days before October 31 through 5 days after |
-
-Outside these windows the regular dark theme is used. The **Holiday theme based
-on PC date** checkbox in settings turns the automatic holiday styling off or on.
-In the New Year theme, snowflakes of different sizes drift and fall continuously
-in the background behind cards and controls, in both interfaces and on every
-page.
-
 ## Microsoft sign-in
 
 1. Click **Microsoft** on the profile card.
